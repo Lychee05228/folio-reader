@@ -8,3 +8,10 @@ document.querySelector('#copyIssue').onclick=async()=>{
  const summary='折页 · '+document.title+' · '+new Date().toLocaleString()+' · '+innerWidth+'×'+innerHeight+'\n'+note.value.trim()
  try{await navigator.clipboard.writeText(summary);msg.textContent='已复制，请发给作者。'}catch{let box=feedback.querySelector('pre')||feedback.appendChild(document.createElement('pre'));box.textContent=summary;msg.textContent='请选中下面的文本复制。'}
 }
+const publicLink=document.createElement('a')
+publicLink.href='https://github.com/Lychee05228/folio-reader/issues/new'
+publicLink.target='_blank';publicLink.rel='noreferrer noopener'
+publicLink.className='ref';publicLink.textContent='去 GitHub 公开反馈（需登录）'
+feedback.querySelector('form').append(publicLink)
+const hint=document.createElement('small');hint.textContent='公开反馈所有人可见。请在 GitHub 页面填写和提交，本站不会转发上方文字。'
+feedback.querySelector('form').append(hint)
