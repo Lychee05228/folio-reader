@@ -16,7 +16,7 @@ function paint(c,txt,i,key=0){
  for(let n=max;n>=min;n-=2){
  font(n);let rows=[]
  for(const p of t.split('\n')){let row='';for(const k of p.trim()){if(g.measureText(row+k).width>w&&row){rows.push(row);row=''}row+=k}if(row)rows.push(row)}
- if(rows.length*n*1.26<=h){rows.forEach((s,j)=>put(s,x,y+n*(1+1.26*j),n,col));return true}
+ if(rows.some(s=>/^[，。；：？！、,.?!）】\u201d》]/u.test(s)))continue; if(rows.length*n*1.26<=h){rows.forEach((s,j)=>put(s,x,y+n*(1+1.26*j),n,col));return true}
  }return false}
  g.fillStyle=bg;g.fillRect(0,0,1080,1440)
  const [head,...rest]=txt.trim().split('\n'),p=rest.filter(x=>x.trim())
@@ -86,3 +86,4 @@ function paint(c,txt,i,key=0){
  }
  return ok
 }
+
