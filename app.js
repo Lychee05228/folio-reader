@@ -120,7 +120,45 @@ function drawGroups44(){
  topics44.title='按标题关键词分类，同一篇可属于多个专题。数字为当前库各专题总数。'
 }
 
+const daily46=document.createElement('section')
+daily46.id='daily46'
+$('portfolio').before(daily46)
+function draw46(){
+ daily46.hidden=only()
+ if(only()||!records.length)return
+ const date=records.reduce((d,x)=>x[1]>d?x[1]:d,'')
+ const rows=records.filter(r=>r[1]===date)
+ const weight=row=>Number(liked45(row[2]))*3+Number(row[2].length<=56)+Number(!/；.*；/.test(row[2]))
+ const ordered=rows.slice().sort((a,b)=>weight(b)-weight(a))
+ const picks=[]
+ for(const row of ordered)if(picks.length<3&&!picks.some(r=>r[0]===row[0]))picks.push(row)
+ for(const row of ordered)if(picks.length<3&&!picks.includes(row))picks.push(row)
+ daily46.innerHTML='<div class="top46"><div><small>FOLIO　/　AI 速览</small><h2>最新一期精选</h2></div><span></span></div><div class="stack46"></div>'
+ daily46.querySelector('span').textContent=date+' · 按原文日期，优先关注专题并兼顾不同来源'
+ picks.forEach(([name,d,title,url],i)=>{
+ const card=document.createElement('div'),meta=document.createElement('small'),a=document.createElement('a'),b=document.createElement('button')
+ meta.textContent='0'+(i+1)+'　'+name+(liked45(title)?' · 关注':'')+(seen.includes(url)?' · 已读':'')
+ a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=title+' ↗'
+ a.onclick=()=>setTimeout(()=>visit(url),0)
+ b.textContent=saved.has(url)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',saved.has(url))
+ b.onclick=()=>{if(saved.has(url))saved.delete(url);else saved.add(url);store43();render()}
+ card.append(meta,a,b);daily46.querySelector('.stack46').append(card)
+ })
+}
+for(const {href,title,button} of works44){
+ const b=document.createElement('button')
+ b.className='share46';b.textContent='分享';b.setAttribute('aria-label','分享 '+title)
+ b.onclick=async()=>{
+ const url=new URL(href,location.href).href
+ try{if(navigator.share){await navigator.share({title,url});return}
+ await navigator.clipboard.writeText(url);b.textContent='已复制';setTimeout(()=>b.textContent='分享',2200)}
+ catch(err){if(err.name!=='AbortError')prompt('复制文章链接',url)}
+ }
+ button.before(b)
+}
+
 function render(){
+ draw46()
 drawGroups44()
 readTools()
 let data=(only()?shelf43():records).filter(([n,d,t,u])=>(group44===-1?liked45(t):!group44||groups44[group44][1].test(t))&&matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n).toLowerCase().includes(q.value.trim().toLowerCase()))

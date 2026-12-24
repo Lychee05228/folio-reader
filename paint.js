@@ -2,7 +2,7 @@
 const palettes=[
  ['晴空蓝','#2448d9','#101f5b','#ff6939','#fff9e9','#accaff'],
  ['山茶红','#c63248','#51182d','#ffad36','#fff3e7','#ffb8b4'],
- ['松石绿','#007869','#0a3736','#fba933','#fff9e4','#9ae3be'],['墨蓝手册','#245698','#102440','#f46c45','#fffaf0','#b7d7f5']]
+ ['松石绿','#007869','#0a3736','#fba933','#fff9e4','#9ae3be'],['墨蓝手册','#245698','#102440','#f46c45','#fffaf0','#b7d7f5'],['蓝色轨道','#2140b4','#111f4f','#ff672f','#f7faff','#afc8ff'],['橙色节拍','#a63617','#41201e','#ff7339','#fff7e9','#ffd5ab']]
 function paint(c,txt,i,key=0){
  c.width=1080;c.height=1440
  const g=c.getContext('2d'),[,blue,ink,sun,paper,mist]=palettes[key]||palettes[0]
@@ -25,7 +25,48 @@ function paint(c,txt,i,key=0){
  poly(fold,72,76,159,56,103,119);poly(sun,103,119,159,56,135,126)
  put('AI 观察笔记',187,112,40);put('0'+(i+1)+'  /  04',830,112,36)
  line(72,163,1008,163,3,fg)
- if(key===3){
+ if(key===4||key===5){
+ const orbit=key===4
+ if(!i){
+ if(head==='AI 观察'){
+ put(orbit?'观察手记':'观察简报',72,285,49,blue)
+ ok=fit(p.join('\n')||'写下你的标题',72,345,936,455,132,42,ink)&&ok
+ }else{
+ const y=head.length<8?430:554
+ ok=fit(head||'标题',72,218,936,y-236,130,46,ink)&&ok
+ ok=fit(p.join('\n')||'换行写一句说明',72,y,936,810-y,96,38,blue)&&ok
+ }
+ if(orbit){
+ g.save();g.translate(540,1150);g.rotate(-.27)
+ for(let j=0;j<7;j++){
+ g.beginPath();g.ellipse(0,0,300+j*68,85+j*33,0,0,2*Math.PI)
+ g.lineWidth=j===4?13:4;g.strokeStyle=j===4?blue:mist;g.stroke()
+ }
+ dot(0,0,172,blue);dot(-55,-36,98,ink);dot(400,-148,46,sun);dot(-338,176,24,ink)
+ poly(paper,-95,-34,114,-64,-19,37);poly(sun,114,-64,-19,37,57,70)
+ g.restore()
+ }else{
+ g.fillStyle=ink;g.fillRect(0,859,1080,581)
+ for(let j=0;j<16;j++){const x=39+j*68,h=100+Math.sin(j/2)*76+j*17
+ g.fillStyle=j===12?sun:j%3===0?paper:mist;g.fillRect(x,1385-h,46,h)}
+ line(0,1385,1080,1385,3,paper)
+ }
+ }else{
+ ok=fit(head||'小标题',72,204,935,272,104,46,fg)&&ok
+ const items=p.length>3?[p[0],p[1],p.slice(2).join('\n')]:p
+ const step=810/Math.max(items.length,1)
+ if(orbit)line(123,542,123,542+step*Math.max(0,items.length-1),6,fg)
+ items.forEach((t,j)=>{
+ const y=510+j*step
+ if(orbit){dot(123,y+32,39,fg);put(String(j+1),109,y+48,43,bg)}
+ else{g.fillStyle=sun;g.fillRect(72,y,14,step-38);put('0'+(j+1),110,y+50,43,fg)}
+ ok=fit(t,202,y,789,step-44,72,32,fg)&&ok
+ })
+ line(72,1354,1008,1354,5,fg);line(72,1354,72+234*(i+1),1354,13,sun)
+ }
+ }
+ else if(key===3){
+
  const accent=dark?mist:blue
  if(!i){
   if(head==="AI 观察"){put(head,72,306,60,blue);ok=fit(p.join("\n"),72,375,930,440,128,42,ink)&&ok}else{ok=fit(head||'标题',72,220,932,344,138,52,ink)&&ok
