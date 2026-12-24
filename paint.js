@@ -2,7 +2,7 @@
 const palettes=[
  ['晴空蓝','#2448d9','#101f5b','#ff6939','#fff9e9','#accaff'],
  ['山茶红','#c63248','#51182d','#ffad36','#fff3e7','#ffb8b4'],
- ['松石绿','#007869','#0a3736','#fba933','#fff9e4','#9ae3be']]
+ ['松石绿','#007869','#0a3736','#fba933','#fff9e4','#9ae3be'],['墨蓝手册','#245698','#102440','#f46c45','#fffaf0','#b7d7f5']]
 function paint(c,txt,i,key=0){
  c.width=1080;c.height=1440
  const g=c.getContext('2d'),[,blue,ink,sun,paper,mist]=palettes[key]||palettes[0]
@@ -25,10 +25,37 @@ function paint(c,txt,i,key=0){
  poly(fold,72,76,159,56,103,119);poly(sun,103,119,159,56,135,126)
  put('AI 观察笔记',187,112,40);put('0'+(i+1)+'  /  04',830,112,36)
  line(72,163,1008,163,3,fg)
+ if(key===3){
+ const accent=dark?mist:blue
  if(!i){
- ok=fit(head||'写下你的标题',68,198,950,320,137,52,ink)&&ok
+  if(head==="AI 观察"){put(head,72,306,60,blue);ok=fit(p.join("\n"),72,375,930,440,128,42,ink)&&ok}else{ok=fit(head||'标题',72,220,932,344,138,52,ink)&&ok
+  ok=fit(p.join('\n')||'一句话概括',72,580,930,285,92,42,blue)&&ok}
+  g.fillStyle=ink;g.fillRect(0,920,1080,520)
+  for(let j=0;j<3;j++){
+   g.save();g.translate(410+j*136,1280);g.rotate((j-1)*.35)
+   g.fillStyle=[blue,mist,paper][j];g.fillRect(-160,-295,320,360)
+   dot(-95,-230,30,sun)
+   for(let k=0;k<4;k++)line(-115,-145+k*43,100-(k%2)*58,-145+k*43,10,ink)
+   g.restore()
+  }
+ }else{
+  ok=fit(head||'小标题',72,204,930,274,106,46,fg)&&ok
+  const parts=p.length>3?[p[0],p[1],p.slice(2).join('\n')]:p
+  const step=805/Math.max(1,parts.length)
+  parts.forEach((t,j)=>{
+   const y=510+j*step
+   g.fillStyle=dark?ink:'#e5eff9';g.fillRect(72,y,936,step-22)
+   dot(139,y+70,31,sun);put(String(j+1),127,y+84,37,paper)
+   ok=fit(t,204,y+24,755,step-78,64,32,fg)&&ok
+  })
+ }
+ line(72,1370,1008,1370,4,i?accent:mist);line(72,1370,72+234*(i+1),1370,10,sun)
+ }
+
+ else if(!i){
+ ok=fit(head||'写下你的标题',68,198,950,300,137,52,ink)&&ok
  font(137);const y=g.measureText(head||'写下你的标题').width<=950?395:528
- ok=fit(p.join('\n')||'换行补充一句话',70,y,942,735-y,108,38,blue)&&ok
+ ok=fit(p.join('\n')||'换行补充一句话',70,y,942,632-y,108,38,blue)&&ok
  dot(779,925,202,sun)
  for(let j=0;j<8;j++)line(0,1070+j*31,1080,870+j*40,3,mist)
  poly(mist,0,1190,224,1085,469,1167,806,1038,1080,1145,1080,1440,0,1440)
