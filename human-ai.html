@@ -31,4 +31,52 @@ btn.onclick=()=>{
 };
 try{const n=localStorage.getItem(key);if(items.some(x=>x.value===n))show(Number(n),true)}catch(e){}
 })();
-</script></section><h3 style="border-top:1px solid #ccdadd;padding-top:20px;font-size:16px;margin:32px 0 14px">参考文献</h3><p id="r1" style="font-size:14px;line-height:1.7;color:#526770;overflow-wrap:anywhere;margin:12px 0">[1] Bastani, H., et al. (2025). Generative AI without guardrails can harm learning: Evidence from high school mathematics. PNAS, 122, e2422633122. <a style="color:#185869" href="https://doi.org/10.1073/pnas.2422633122">https://doi.org/10.1073/pnas.2422633122</a></p><p id="r2" style="font-size:14px;line-height:1.7;color:#526770;overflow-wrap:anywhere;margin:12px 0">[2] Cheng, M., et al. (2026). Sycophantic AI decreases prosocial intentions and promotes dependence. Science, 391, eaec8352. <a style="color:#185869" href="https://doi.org/10.1126/science.aec8352">https://doi.org/10.1126/science.aec8352</a></p><p style="font-size:14px;line-height:1.7;color:#526770;overflow-wrap:anywhere;margin:12px 0">文中案例为说明观点所设，三幅配图均由AI生成，图中数据与界面仅作示意。</p></article></body></html>
+</script></section><h3 style="border-top:1px solid #ccdadd;padding-top:20px;font-size:16px;margin:32px 0 14px">参考文献</h3><p id="r1" style="font-size:14px;line-height:1.7;color:#526770;overflow-wrap:anywhere;margin:12px 0">[1] Bastani, H., et al. (2025). Generative AI without guardrails can harm learning: Evidence from high school mathematics. PNAS, 122, e2422633122. <a style="color:#185869" href="https://doi.org/10.1073/pnas.2422633122">https://doi.org/10.1073/pnas.2422633122</a></p><p id="r2" style="font-size:14px;line-height:1.7;color:#526770;overflow-wrap:anywhere;margin:12px 0">[2] Cheng, M., et al. (2026). Sycophantic AI decreases prosocial intentions and promotes dependence. Science, 391, eaec8352. <a style="color:#185869" href="https://doi.org/10.1126/science.aec8352">https://doi.org/10.1126/science.aec8352</a></p><p style="font-size:14px;line-height:1.7;color:#526770;overflow-wrap:anywhere;margin:12px 0">文中案例为说明观点所设，三幅配图均由AI生成，图中数据与界面仅作示意。</p></article><script>(()=>{
+ const article=document.querySelector('article'),key='folio.pos.'+location.pathname
+ const get=k=>{try{return localStorage.getItem(k)}catch{return null}}
+ const set=(k,v)=>{try{localStorage.setItem(k,v)}catch{bar.title='浏览器存储不可用，本次设置仅临时生效'}}
+ const css=document.createElement('style')
+ css.textContent=`
+ .reader45{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 4px;background:#17264a;color:white;font:14px/1.5 "Microsoft YaHei",sans-serif}
+ .reader45 button,.reader45 select{color:white;font:inherit;background:#283f71;border:0;border-radius:6px;padding:7px;max-width:24vw;cursor:pointer}.reader45 option{background:#17264a}
+ .reader45 i{position:absolute;left:0;bottom:0;height:3px;background:#ff7747}
+ .reader45 button:hover,.reader45 [aria-pressed=true]{background:#3357cc}
+ .reader45 button[hidden]{display:none}
+ @media screen{body.large45 article :is(p,li,td,blockquote){font-size:20px!important;line-height:1.9!important}
+ body.dark45{background:#0d1728}body.dark45 article,body.dark45 article :is(section,blockquote,aside,table,th,td,div){background-color:#18263a!important}
+ body.dark45 article,body.dark45 article *,body.dark45 #folioReturn a{color:#dee6f4!important}body.dark45 article a{color:#9ec6ff!important}body.dark45 article :is(strong,h1,h2){color:#fff2ce!important}}
+ @media(max-width:500px){.reader45{font-size:12px;gap:4px}.reader45 select{max-width:19vw}}
+ @media print{.reader45{display:none}}`
+ document.head.append(css)
+ const bar=document.createElement('div')
+ bar.className='reader45'
+ bar.innerHTML='<select aria-label="跳到章节"></select><button>大字</button><button>夜读</button><button hidden>接着读</button><span></span><i></i>'
+ article.before(bar)
+ const [size,night,resume]=bar.querySelectorAll('button'),menu=bar.querySelector('select')
+ const nodes=[...article.querySelectorAll('h1,h2,h3,p,blockquote,figure,table')]
+ const old=Number(get(key))
+ let resumed=false
+ const index=()=>Math.max(0,nodes.findLastIndex(n=>n.getBoundingClientRect().top<=bar.offsetHeight+20))
+ function jump(n){window.scrollBy(0,n.getBoundingClientRect().top-bar.offsetHeight-10)}
+ function toggle(btn,k){
+ const apply=enabled=>{document.body.classList.toggle(k,enabled);btn.setAttribute('aria-pressed',enabled)}
+ apply(get('folio.'+k)==='1')
+ btn.onclick=()=>{const n=index(),on=!document.body.classList.contains(k);apply(on);set('folio.'+k,on?'1':'0');if(btn===size&&scrollY>90)jump(nodes[n])}
+ }
+ toggle(size,'large45');toggle(night,'dark45')
+ menu.add(new Option('目录',''))
+ nodes.forEach((el,i)=>{if(/^H/.test(el.tagName))menu.add(new Option(i?el.textContent:'回到开头',i))})
+ menu.onchange=()=>{if(menu.value!==''){jump(nodes[+menu.value]);menu.value='';resume.hidden=true}}
+ resume.hidden=!nodes[old]||old<1||!!location.hash
+ resume.onclick=()=>{resumed=true;resume.hidden=true;jump(nodes[old])}
+ let timer
+ function update(){
+ const percent=Math.round(100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))
+ bar.querySelector('span').textContent=percent+'%'
+ bar.querySelector('i').style.width=percent+'%'
+ if(scrollY>innerHeight/2||resumed){resume.hidden=true;set(key,String(index()))}
+ }
+ window.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(update,100)},{passive:true})
+ window.addEventListener('pagehide',update);window.addEventListener('load',update);update()
+})()
+</script></body></html>

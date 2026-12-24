@@ -48,6 +48,34 @@ let group44=0
 const topics44=document.createElement('div')
 topics44.id='groups44';topics44.setAttribute('aria-label','按标题关键词筛选专题')
 toolbar.before(topics44)
+const prefsKey45='folio.interests.v1'
+let chosen45=[]
+try{const raw=JSON.parse(localStorage.getItem(prefsKey45));if(Array.isArray(raw))chosen45=groups44.map((g,i)=>i).filter(i=>i&&raw.includes(i))}catch{}
+const box45=document.createElement('details')
+box45.id='prefs45'
+box45.innerHTML='<summary>我的兴趣</summary><p>勾选感兴趣的专题，再点「只看关注」。按标题关键词匹配，偏好保存在当前浏览器。</p><div>'+groups44.slice(1).map(([name],i)=>'<label><input type="checkbox" value="'+(i+1)+'" '+(chosen45.includes(i+1)?'checked':'')+'>'+name+'</label>').join('')+'</div><button>只看关注</button><small></small>'
+topics44.before(box45)
+const liked45=t=>chosen45.some(i=>groups44[i][1].test(t))
+box45.onchange=()=>{
+ chosen45=Array.from(box45.querySelectorAll('input:checked'),x=>Number(x.value))
+ if(!chosen45.length&&group44===-1)group44=0
+ try{localStorage.setItem(prefsKey45,JSON.stringify(chosen45));box45.querySelector('small').textContent='已保存'}catch{box45.querySelector('small').textContent='当前仅临时生效'}
+ first()
+}
+box45.querySelector('button').onclick=()=>{
+ if(!chosen45.length){box45.querySelector('small').textContent='请先选择专题';return}
+ group44=-1;box45.open=false;first()
+}
+function featured45(pool){
+ box45.querySelector('summary').textContent='我的兴趣 · '+(chosen45.length?chosen45.length+' 个专题':'选择专题')
+ if(!chosen45.length)return
+ const b=document.createElement('button')
+ b.textContent='我的关注 '+pool.filter(r=>liked45(r[2])).length
+ b.setAttribute('aria-pressed',group44===-1)
+ b.onclick=()=>{group44=-1;first()}
+ topics44.prepend(b)
+}
+
 const favorites44=document.createElement('div')
 favorites44.id='articles44';$('topics').prepend(favorites44)
 const articleKey44='folio.articles.v1'
@@ -88,13 +116,14 @@ function drawGroups44(){
  b.setAttribute('aria-pressed',group44===i);b.onclick=()=>{group44=i;first()}
  topics44.append(b)
  })
+ featured45(pool)
  topics44.title='按标题关键词分类，同一篇可属于多个专题。数字为当前库各专题总数。'
 }
 
 function render(){
 drawGroups44()
 readTools()
-let data=(only()?shelf43():records).filter(([n,d,t,u])=>(!group44||groups44[group44][1].test(t))&&matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n).toLowerCase().includes(q.value.trim().toLowerCase()))
+let data=(only()?shelf43():records).filter(([n,d,t,u])=>(group44===-1?liked45(t):!group44||groups44[group44][1].test(t))&&matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n).toLowerCase().includes(q.value.trim().toLowerCase()))
 if(reading==='seen')data.sort((a,b)=>seen.indexOf(a[3])-seen.indexOf(b[3]));let pages=Math.max(1,Math.ceil(data.length/10));p=Math.min(p,pages-1)
 $('heading').textContent=only()?'我的收藏':'选题库'
 $('count').textContent=data.length?data.length+' 条选题　·　'+new Set(data.map(r=>r[0])).size+ ' 个来源　·　'+(reading==='seen'?'按最近打开排序':'按原文日期排序'):only()&&!saved.size?'暂无收藏的选题，点击选题旁的星标即可保存。':'没有匹配的选题，请调整筛选条件。'
@@ -134,7 +163,7 @@ function route(){
  src.replaceChildren(new Option('全部来源',''))
  for(const n of new Set((only()?shelf43():records).map(r=>r[0])))src.add(new Option(n,n))
  const old=filterState[section]
- group44=old?.group44||0;q.value=old?.query||'';src.value=old?.source||'';if(src.selectedIndex<0)src.selectedIndex=0
+ group44=old?.group44===-1&&!chosen45.length?0:old?.group44||0;q.value=old?.query||'';src.value=old?.source||'';if(src.selectedIndex<0)src.selectedIndex=0
  reading=old?.reading||'readAll';$('when').value=old?.when||'0';p=old?.p||0
  render();if(only())$('topics').scrollIntoView()
 }
