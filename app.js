@@ -36,12 +36,68 @@ function readTools(){
  if(volatile)box.append('　当前仅临时记录')
 }
 
+const groups44=[
+ ['全部专题',null],
+ ['办公与创作',/办公|写作|翻译|文档|表格|助手|创作|office|copilot|writing|creative/i],
+ ['图像与音视频',/图片|图像|视频|音频|语音|视觉|音乐|多模态|听写|image|video|audio|voice|speech/i],
+ ['编程与智能体',/代码|编程|开发者|智能体|工作流|agent|cod(e|ing)|github|dify/i],
+ ['模型与研究',/模型|训练|推理|评测|论文|研究|实验|research|model|training|benchmark/i],
+ ['机器人',/机器人|具身|robot/i]
+]
+let group44=0
+const topics44=document.createElement('div')
+topics44.id='groups44';topics44.setAttribute('aria-label','按标题关键词筛选专题')
+toolbar.before(topics44)
+const favorites44=document.createElement('div')
+favorites44.id='articles44';$('topics').prepend(favorites44)
+const articleKey44='folio.articles.v1'
+let stars44=new Set()
+try{stars44=new Set(JSON.parse(localStorage.getItem(articleKey44)||'[]'))}catch{}
+const works44=Array.from(document.querySelectorAll('.folioArticle'),a=>{
+ const href=a.getAttribute('href'),title=a.querySelector('h2').textContent
+ const outer=document.createElement('div');outer.className='wrap44';a.before(outer);outer.append(a)
+ const button=document.createElement('button');outer.append(button)
+ button.onclick=()=>toggle44(href)
+ return {href,title,button}
+})
+function toggle44(href){
+ if(stars44.has(href))stars44.delete(href);else stars44.add(href)
+ try{localStorage.setItem(articleKey44,JSON.stringify([...stars44]))}catch{document.querySelector('footer').textContent='文章仅临时收藏，浏览器存储不可用'}
+ drawStars44()
+}
+function drawStars44(){
+ favorites44.replaceChildren()
+ for(const {href,title,button} of works44){
+ const on=stars44.has(href)
+ button.textContent=on?'★ 已收藏':'☆ 收藏文章';button.setAttribute('aria-pressed',on);button.setAttribute('aria-label',button.textContent+' '+title)
+ if(only()&&on){
+ if(!favorites44.childNodes.length){const h=document.createElement('h3');h.textContent='收藏的文章';favorites44.append(h)}
+ const line=document.createElement('div'),a=document.createElement('a'),b=document.createElement('button')
+ a.href=href;a.textContent=title;b.textContent='取消收藏';b.onclick=()=>toggle44(href)
+ line.append(a,b);favorites44.append(line)
+ }
+ }
+}
+function drawGroups44(){
+ drawStars44()
+ topics44.replaceChildren()
+ const pool=only()?shelf43():records
+ groups44.forEach(([name,re],i)=>{
+ const b=document.createElement('button')
+ b.textContent=name+' '+(re?pool.filter(x=>re.test(x[2])).length:pool.length)
+ b.setAttribute('aria-pressed',group44===i);b.onclick=()=>{group44=i;first()}
+ topics44.append(b)
+ })
+ topics44.title='按标题关键词分类，同一篇可属于多个专题。数字为当前库各专题总数。'
+}
+
 function render(){
+drawGroups44()
 readTools()
-let data=(only()?shelf43():records).filter(([n,d,t,u])=>matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n).toLowerCase().includes(q.value.trim().toLowerCase()))
+let data=(only()?shelf43():records).filter(([n,d,t,u])=>(!group44||groups44[group44][1].test(t))&&matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n).toLowerCase().includes(q.value.trim().toLowerCase()))
 if(reading==='seen')data.sort((a,b)=>seen.indexOf(a[3])-seen.indexOf(b[3]));let pages=Math.max(1,Math.ceil(data.length/10));p=Math.min(p,pages-1)
 $('heading').textContent=only()?'我的收藏':'选题库'
-$('count').textContent=data.length?data.length+' 条选题　·　'+new Set(data.map(r=>r[0])).size+ ' 个来源　·　'+(reading==='seen'?'按最近打开排序':'按原文日期排序'):only()&&!saved.size?'这里还没有收藏。到选题库点击星标即可保存。':'没有匹配的选题，请调整筛选条件。'
+$('count').textContent=data.length?data.length+' 条选题　·　'+new Set(data.map(r=>r[0])).size+ ' 个来源　·　'+(reading==='seen'?'按最近打开排序':'按原文日期排序'):only()&&!saved.size?'暂无收藏的选题，点击选题旁的星标即可保存。':'没有匹配的选题，请调整筛选条件。'
 $('list').replaceChildren()
 for(let [name,date,title,url] of data.slice(10*p,10*p+10)){
 let row=document.createElement('div');row.className='row'
@@ -54,7 +110,7 @@ if(seen.includes(url))a.classList.add('opened');a.addEventListener('click',()=>s
 $('back').disabled=!p;$('forward').disabled=p+1>=pages;$('page').textContent=(p+1)+' / '+pages
 }
 function first(){p=0;render()}
-function clearAll(){reading='readAll';$('when').value='0';q.value=src.value='';first()}
+function clearAll(){group44=0;reading='readAll';$('when').value='0';q.value=src.value='';first()}
 q.oninput=src.onchange=first;$('clear').onclick=clearAll
 function move(i){p+=i;render();$('topics').scrollIntoView()}
 $('back').onclick=()=>move(-1);$('forward').onclick=()=>move(1)
@@ -73,12 +129,12 @@ const filterState={};let lastSection=null
 function route(){
  const section=only()?'saved':'topics'
  if(lastSection===section)return
- if(lastSection)filterState[lastSection]={query:q.value,source:src.value,reading,when:$('when').value,p}
+ if(lastSection)filterState[lastSection]={group44,query:q.value,source:src.value,reading,when:$('when').value,p}
  lastSection=section
  src.replaceChildren(new Option('全部来源',''))
  for(const n of new Set((only()?shelf43():records).map(r=>r[0])))src.add(new Option(n,n))
  const old=filterState[section]
- q.value=old?.query||'';src.value=old?.source||'';if(src.selectedIndex<0)src.selectedIndex=0
+ group44=old?.group44||0;q.value=old?.query||'';src.value=old?.source||'';if(src.selectedIndex<0)src.selectedIndex=0
  reading=old?.reading||'readAll';$('when').value=old?.when||'0';p=old?.p||0
  render();if(only())$('topics').scrollIntoView()
 }
