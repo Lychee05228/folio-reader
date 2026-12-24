@@ -23,7 +23,22 @@ el('titleInput').oninput=e=>{note.cards[0]=note.title=e.target.value;card=0;draw
 el('bodyInput').oninput=e=>note.body=e.target.value
 el('cardInput').oninput=e=>{note.cards[card]=e.target.value;draw()}
 el('auto').onclick=()=>{if(note.body.trim().split(/\n\s*\n/).length<3)return alert('请用空行把正文分成至少三段。');if(confirm('使用标题和正文替换当前四张图的文字？'))fill()}
-el('reset').onclick=reset;reset()
+const storageKey='folio.trial.43'
+const hint=document.createElement('small')
+el('titleInput').before(hint)
+function remember(){
+ try{sessionStorage.setItem(storageKey,JSON.stringify({note,card}));hint.textContent='本标签页暂存 · 刷新可继续编辑'}catch{hint.textContent='当前无法暂存，离开前请下载图卡'}
+}
+el('reset').onclick=()=>{if(confirm('清除本标签页的试写并恢复示例？')){reset();remember()}}
+reset()
+try{
+ const d=JSON.parse(sessionStorage.getItem(storageKey))
+ if(d?.note?.cards?.length===4&&d.note.cards.every(x=>typeof x==='string')&&Number.isInteger(d.card)&&d.card>=0&&d.card<4){
+ note=d.note;card=d.card;el('titleInput').value=note.title;el('bodyInput').value=note.body;draw();hint.textContent='已恢复本标签页的试写内容'
+ }
+}catch{}
+for(const ev of ['input','click','touchend'])el('studio').addEventListener(ev,remember)
+
 }else{
 notes.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n.title;b.onclick=()=>{location.hash='note-'+n.key};el('titles').append(b)})
 function select(){

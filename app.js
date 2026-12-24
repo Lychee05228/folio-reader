@@ -38,7 +38,7 @@ function readTools(){
 
 function render(){
 readTools()
-let data=records.filter(([n,d,t,u])=>matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n).toLowerCase().includes(q.value.trim().toLowerCase()))
+let data=(only()?shelf43():records).filter(([n,d,t,u])=>matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n).toLowerCase().includes(q.value.trim().toLowerCase()))
 if(reading==='seen')data.sort((a,b)=>seen.indexOf(a[3])-seen.indexOf(b[3]));let pages=Math.max(1,Math.ceil(data.length/10));p=Math.min(p,pages-1)
 $('heading').textContent=only()?'我的收藏':'选题库'
 $('count').textContent=data.length?data.length+' 条选题　·　'+new Set(data.map(r=>r[0])).size+ ' 个来源　·　'+(reading==='seen'?'按最近打开排序':'按原文日期排序'):only()&&!saved.size?'这里还没有收藏。到选题库点击星标即可保存。':'没有匹配的选题，请调整筛选条件。'
@@ -49,7 +49,7 @@ let a=document.createElement('a');a.textContent=title;a.href=url;a.target='_blan
 let n=document.createElement('b');n.textContent=name
 let d=document.createElement('small');d.textContent=date
 let b=document.createElement('button');b.textContent=saved.has(url)?'★':'☆';b.title=saved.has(url)?'取消收藏':'收藏';b.setAttribute('aria-label',b.title+title)
-b.onclick=()=>{if(saved.has(url))saved.delete(url);else saved.add(url);try{localStorage.setItem(key,JSON.stringify([...saved]))}catch{document.querySelector('footer').textContent='当前浏览器仅支持临时收藏'}render()}
+b.onclick=()=>{if(saved.has(url))saved.delete(url);else saved.add(url);store43();render()}
 if(seen.includes(url))a.classList.add('opened');a.addEventListener('click',()=>setTimeout(()=>visit(url),0));a.addEventListener('auxclick',ev=>{if(ev.button===1)setTimeout(()=>visit(url),0)});row.append(n,a,d,b);$('list').append(row)}
 $('back').disabled=!p;$('forward').disabled=p+1>=pages;$('page').textContent=(p+1)+' / '+pages
 }
@@ -58,5 +58,29 @@ function clearAll(){reading='readAll';$('when').value='0';q.value=src.value='';f
 q.oninput=src.onchange=first;$('clear').onclick=clearAll
 function move(i){p+=i;render();$('topics').scrollIntoView()}
 $('back').onclick=()=>move(-1);$('forward').onclick=()=>move(1)
-function route(){clearAll();if(only())$('topics').scrollIntoView()}
+const safeURL=u=>{try{const v=new URL(u);return typeof u==='string'&&v.protocol==='https:'&&!v.username&&!v.password}catch{return false}}
+const metaKey='folio.bookmarks.43'
+const cache=new Map(records.map(row=>[row[3],row]))
+try{for(const r of JSON.parse(localStorage.getItem(metaKey)||'[]'))if(Array.isArray(r)&&r.length===4&&r.every(x=>typeof x==='string')&&safeURL(r[3])&&!cache.has(r[3]))cache.set(r[3],r)}catch{}
+saved=new Set([...saved].filter(safeURL))
+function shelf43(){return [...saved].map(u=>cache.get(u)||['历史收藏','',u,u]).sort((a,b)=>b[1].localeCompare(a[1]))}
+function store43(){
+ try{localStorage.setItem(key,JSON.stringify([...saved]));localStorage.setItem(metaKey,JSON.stringify(shelf43()))}
+ catch{document.querySelector('footer').textContent='浏览器存储空间不足，部分收藏信息可能无法保存。'}
+}
+if(saved.size)store43()
+const filterState={};let lastSection=null
+function route(){
+ const section=only()?'saved':'topics'
+ if(lastSection===section)return
+ if(lastSection)filterState[lastSection]={query:q.value,source:src.value,reading,when:$('when').value,p}
+ lastSection=section
+ src.replaceChildren(new Option('全部来源',''))
+ for(const n of new Set((only()?shelf43():records).map(r=>r[0])))src.add(new Option(n,n))
+ const old=filterState[section]
+ q.value=old?.query||'';src.value=old?.source||'';if(src.selectedIndex<0)src.selectedIndex=0
+ reading=old?.reading||'readAll';$('when').value=old?.when||'0';p=old?.p||0
+ render();if(only())$('topics').scrollIntoView()
+}
+
 window.onhashchange=route;route()
