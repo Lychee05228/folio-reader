@@ -19,7 +19,7 @@ $('wipe').onclick=()=>{if(confirm('清空此浏览器的阅读记录？收藏会
 function visit(url){
  seen=[url,...seen.filter(x=>x!==url)].slice(0,500);persist();render()
 }
-const newest=Math.max(...records.map(r=>Date.parse(r[1])||0))
+let newest=Math.max(...records.map(r=>Date.parse(r[1])||0))
 function matchesRead(d,u){
  const days=Number($('when').value)
  return (!days||Date.parse(d)>newest-days*86400000)&&(reading==='readAll'||seen.includes(u)===(reading==='seen'))
@@ -142,8 +142,8 @@ function draw46(){
  a.onclick=()=>setTimeout(()=>visit(url),0)
  b.textContent=saved.has(url)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',saved.has(url))
  b.onclick=()=>{if(saved.has(url))saved.delete(url);else saved.add(url);store43();render()}
- card.append(meta,a,b);card.append(tools48([name,d,title,url],card));daily46.querySelector('.stack46').append(card)
- })
+ card.append(card49([name,d,title,url],i),meta,a);const desc=brief49(url,title);if(desc)card.append(el48('p','AI 译摘 · '+desc,'brief49'));card.append(b);card.append(tools48([name,d,title,url],card));daily46.querySelector('.stack46').append(card)
+ });clusters49(date)
 }
 for(const {href,title,button} of works44){
  const b=document.createElement('button')
@@ -162,7 +162,7 @@ function render(){
  draw46()
 drawGroups44()
 readTools()
-let data=(only()?shelf43():records).filter(([n,d,t,u])=>(group44===-1?liked45(t):!group44||groups44[group44][1].test(t))&&matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n).toLowerCase().includes(q.value.trim().toLowerCase()))
+let data=(only()?shelf43():records).filter(([n,d,t,u])=>(group44===-1?liked45(t):!group44||groups44[group44][1].test(t))&&matchesRead(d,u)&&(!only()||saved.has(u))&&(!src.value||src.value===n)&&(t+' '+n+' '+brief49(u,t)).toLowerCase().includes(q.value.trim().toLowerCase()))
 if(reading==='seen')data.sort((a,b)=>seen.indexOf(a[3])-seen.indexOf(b[3]));let pages=Math.max(1,Math.ceil(data.length/10));p=Math.min(p,pages-1)
 $('heading').textContent=only()?'我的收藏':'选题库'
 $('count').textContent=data.length?data.length+' 条选题　·　'+new Set(data.map(r=>r[0])).size+ ' 个来源　·　'+(reading==='seen'?'按最近打开排序':'按原文日期排序'):only()&&!saved.size?'暂无收藏的选题，点击选题旁的星标即可保存。':'没有匹配的选题，请调整筛选条件。'
@@ -174,7 +174,7 @@ let n=document.createElement('b');n.textContent=name
 let d=document.createElement('small');d.textContent=date
 let b=document.createElement('button');b.textContent=saved.has(url)?'★':'☆';b.title=saved.has(url)?'取消收藏':'收藏';b.setAttribute('aria-label',b.title+title)
 b.onclick=()=>{if(saved.has(url))saved.delete(url);else saved.add(url);store43();render()}
-if(seen.includes(url))a.classList.add('opened');a.addEventListener('click',()=>setTimeout(()=>visit(url),0));a.addEventListener('auxclick',ev=>{if(ev.button===1)setTimeout(()=>visit(url),0)});row.append(n,a,d,b,tools48([name,date,title,url]));$('list').append(row)}
+if(seen.includes(url))a.classList.add('opened');a.addEventListener('click',()=>setTimeout(()=>visit(url),0));a.addEventListener('auxclick',ev=>{if(ev.button===1)setTimeout(()=>visit(url),0)});row.append(n,a,d,b,tools48([name,date,title,url]));const desc=brief49(url,title);if(desc)row.append(el48('p','AI 译摘 · '+desc,'brief49'));$('list').append(row)}
 $('back').disabled=!p;$('forward').disabled=p+1>=pages;$('page').textContent=(p+1)+' / '+pages
 }
 function first(){p=0;render()}
@@ -221,7 +221,7 @@ const norm47=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'')
 function results47(){
  const terms=input47.value.trim().split(/\s+/).map(norm47)
  const current=new Set(records.map(r=>r[3]))
- const rows=[...articles47,...notes47,...Array.from(cache.values()).filter(r=>current.has(r[3])||saved.has(r[3])).map(([n,d,t,u])=>[3,n+' · '+d,t,u,''])].filter(x=>terms.every(t=>norm47(x[1]+x[2]+x[4]).includes(t)))
+ const rows=[...articles47,...notes47,...Array.from(cache.values()).filter(r=>current.has(r[3])||saved.has(r[3])).map(([n,d,t,u])=>[3,n+' · '+d,t,u,brief49(u,t)])].filter(x=>terms.every(t=>norm47(x[1]+x[2]+x[4]).includes(t)))
  const subset=rows.filter(x=>!scope47||x[0]===scope47)
  $('scope47').replaceChildren()
  ;['全部','文章','手记','选题'].forEach((name,i)=>{
@@ -401,4 +401,50 @@ function tools48(row,card){
  return actions
 }
 
-window.onhashchange=route;route()
+const briefs49=new Map([["https://github.com/langgenius/dify/releases/tag/1.21.1",["langgenius/dify · v1.21.1","Dify 1.21.1 支持在 Claude Code 或 Codex 中搭建和测试应用，还能用语音或文字调整工作流。"]],["https://openai.com/index/animating-worlds",["Animating worlds","深入了解艺术家如何利用AI创建和精修可编辑的动画。"]],["https://openai.com/index/surprising-agent-behavior-in-eim1",["A Sonnet for Another Machine","OpenAI研究AI代理团队中出人意料的创意和社会行为，并探讨其对对齐和控制的影响。"]],["https://openai.com/index/chatgpt-financial-services-updates",["The new ChatGPT for Financial Services gets smarter with GPT-6.3 Astra","探索搭载GPT-6.3 Astra的金融服务新ChatGPT：更强的金融推理、改进的金融搜索、公司筛选工具和扩展的金融数据。"]],["https://openai.com/index/openai-safety-cases-update",["An update on OpenAI’s approach to safety cases","OpenAI使用安全案例决定何时启动或暂停训练运行。我们解释团队如何评估对齐、控制和监控。"]],["https://openai.com/index/opening-an-openai-office-in-canada",["Opening an OpenAI Office in Canada","OpenAI将在多伦多开设办公室并本地招聘。了解加拿大企业如何利用AI管理库存和审查财务文件。"]],["https://openai.com/index/voyager",["Introducing OpenAI Voyager","OpenAI Voyager是一个新项目，为公司和研究人员提供访问下一代AI能力的机会，以解决长期问题并实现此前不可能的结果。"]],["https://openai.com/index/gpt-ada-physics",["GPT-Ada helps physicists make progress on decades-old problems","物理学家在两篇预印本中描述了GPT-Ada如何帮助他们建模加速宇宙并接近实时模拟标准模型。"]],["https://openai.com/index/next-generation-game-development",["The next generation of game development","OpenAI利用GPT-Ada在两周内构建了两款游戏。我们与电影制作团队改编了CRITTERZ，并从头开始打造Bite Size Town。"]],["https://openai.com/business/customer-stories/hebbia-gpt-6-3-astra",["Hebbia gets the right answer in 40% fewer steps with GPT-6.3","借助GPT-6.3 Astra，Hebbia帮助分析团队减少拼凑数据的时间，更多时间用于理解数据含义。"]],["https://openai.com/index/introducing-gpt-6-2-cyber",["Introducing GPT‑6.2 Cyber and cyber-critical models in Daybreak","认识GPT-6.2 Cyber，OpenAI最新网络安全模型，用于漏洞研究和二进制逆向工程，可通过Daybreak Red提前体验。"]],["https://openai.com/index/human-oversight-of-ai-research",["Staying in the loop: Measuring human oversight of agent-mediated AI research","OpenAI衡量AI研究中的人类监督，追踪Codex在设计实验时的决策及研究人员识别其频率。"]],["https://openai.com/index/how-we-built-intelligent-ui",["How we built Intelligent UI in ChatGPT","了解OpenAI如何使用新响应格式、服务器端编译器、客户端运行时和平台原生渲染器构建ChatGPT的智能用户界面。"]],["https://openai.com/index/introducing-gpt-live-1-2",["Introducing GPT-Live-1.2 with full-duplex video","GPT-Live-1.2为ChatGPT和OpenAI API带来全双工视频功能，可实时查看用户共享内容并进行响应。"]],["https://openai.com/business/customer-stories/qodo",["Qodo reviews code 1.5x as fast with 50% fewer tokens","GPT-5.6加快审查并减少令牌使用，相比GPT-5.5，GPT-6使用户采纳的漏洞发现比例提高20%。"]],["https://openai.com/index/market-beyond-your-means",["Market beyond your means","使用ChatGPT进行营销，将客户研究转化为品牌邮件、广告和视频，新营销插件助力。"]],["https://openai.com/business/customer-stories/abundance-wealth-counselors",["How a small wealth firm puts ChatGPT, Codex, and dots to work","Abundance Wealth Counselors利用AI自动化文书工作，构建定制工具，并在问题发生前发现隐患。"]],["https://openai.com/index/faster-inference-with-etched",["From better models to faster inference with Etched","OpenAI模型在Etched芯片上加速推理。28小时内，他们构建并优化了Kimi-K3内核，达到97%的预计性能上限。"]],["https://openai.com/index/global-post-election-report",["Global post-election report","OpenAI回顾了2026年ChatGPT如何帮助选民获取可靠信息。报告涵盖遏制AI滥用和保护选举系统的努力。"]],["https://openai.com/business/customer-stories/perfectted",["PerfectTed is making AI everyone’s advantage","了解PerfectTed如何利用ChatGPT、Codex和OpenAI API释放创造力，自动化工作流程，并赋能团队扩展全球抹茶品牌。"]],["https://openai.com/business/customer-stories/deutsche-telekom-iaw",["How Deutsche Telekom turns conversation into connection","了解德意志电信如何利用OpenAI模型和Codex构建实时AI翻译，打破语言障碍，加速创新。"]],["https://blog.google/innovation-and-ai/technology/health/embeddinggemma-biomed/",["Introducing EmbeddingGemma for Biomedicine","使用EmbeddingGemma进行生物医学领域的私有、多模态搜索和分类，涵盖文本、图像和单细胞数据。"]],["https://blog.google/products-and-platforms/products/search/google-finance-ios-app/",["Try the new Google Finance app on iOS for real-time market data and instant insights.","新的Google Finance应用现已上线iOS。通过实时数据跟踪投资组合，获取即时AI洞察。立即下载应用。"]],["https://blog.google/innovation-and-ai/technology/ai/ai-creativity-artists-lessons-2026/",["What artists taught us about creative tools in 2026","电影制作人、音乐家、设计师和策展人展示了他们对创意工具的需求。以下是2026年的4个要点。"]],["https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/",["Advancing frontier cyber defense with Gemini Titanium","Gemini Titanium是我们前沿的网络安全模型，具备最先进的性能用于网络安全防御。"]],["https://huggingface.co/blog/smolswarm",["SmolSwarm: learning to collaborate through self-distillation","我们展示了一种简单的训练方法，可将开放模型转化为有效的队友，以少量标记匹配大型群体的性能。"]],["https://huggingface.co/blog/mapping-evaluation-ecosystem",["Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness","第三方评估为AI系统提供外部审查，在部署前后对其安全性和安全性起重要作用。"]],["https://huggingface.co/blog/phonon-small",["Phonon gets smaller: open-sourcing three Text-to-Speech models from 12 MB to 22 MB","10月20日，我们发布了Gradium Phonon，一款无需服务器和网络即可运行的开源文本到语音模型。许多用户告诉我们31M参数对于微控制器来说仍然太大。"]],["https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",["Bringing real-time security oversight to AI agents","对谷歌DeepMind内置安全监督代理的初步评估。"]],["https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",["Easing power grid congestion","CANOS-PST和CANOS-Switch帮助电网运营商在毫秒级缓解电网拥堵。"]],["https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/",["AlphaFold Kinome: Mapping the internal wiring of the cell","AlphaFold Kinome利用三维蛋白质结构，绘制细胞在六种物种中如何传递信号。"]],["https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/",["Accurate scientific data curation and citation verification with Google Antigravity","新科学文献定制化功能，将论文转化为数据集和经过验证的论文。"]],["https://deepmind.google/blog/interpreting-mass-spectra-with-google-antigravity/",["From spectrum to structure: Identifying molecules with Mass Spec Skills for Google Antigravity","质谱技能使科学家能够使用Google抗重力来解释串联质谱。"]],["https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/",["Finding faster quantum algorithms with agents and formal verification","使用代理团队和形式验证来改进用于聚变和化学的量子算法。"]],["https://deepmind.google/blog/alphagenome-2-deciphering-how-cells-read-dna-to-better-understand-disease/",["AlphaGenome 2: Deciphering how cells read DNA to better understand disease","预测DNA序列及其变异如何影响特定人类细胞类型和疾病。"]],["https://blogs.nvidia.com/blog/developers-simulation-frontier-ai-agents/",["Into the Omniverse: How Developers Turn Ideas Into Simulations With Frontier AI Agents","将模拟想法转化为实际应用意味着整合资源、连接物理与渲染，并确保场景行为符合预期。开发者结合前沿AI模型与NVIDIA Omniverse库来完成这项工作——构建用于探索场景、调查故障和改进设计的应用。"]],["https://blogs.nvidia.com/blog/investing-when-models-keep-getting-better/",["What Should Companies Invest in When AI Models Keep Getting Better?","编者按：本文是Nemotron Labs博客系列的一部分，探讨了最新开源模型、数据集和训练技术如何帮助企业在NVIDIA平台上构建专用AI系统和应用。每篇文章都强调了如何利用开源堆栈在生产环境中实现实际价值——从透明的研究副驾驶……"]],["https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security/",["NVIDIA’s Justin Boitano: Building the Technology Foundation for Safe, Secure Agents","让代理发挥作用需要安全、可信的基础设施——NVIDIA及其合作伙伴正在为各行业构建这些系统，正如该公司企业副总裁Justin Boitano在NVIDIA GTC华盛顿特区活动上所强调的。"]],["https://blogs.nvidia.com/blog/aws-vera-rubin-general-availability-amazon-ec2-agentic-physical-ai/",["NVIDIA and AWS Bring Vera Rubin to General Availability on Amazon EC2, Advancing Agentic and Physical AI","Amazon EC2 P7 UltraServers和基于NVIDIA Vera Rubin平台的实例现已通用可用，扩展了AWS客户对加速计算的访问，用于模型训练、推理和代理型AI。"]],["https://blogs.nvidia.com/blog/wireless-networks-physical-ai/",["NVIDIA Advances Wireless Networks as Platforms for Physical AI","无线网络旨在连接设备，但相同的信号也可帮助它们理解物理世界。NVIDIA Aerial Sense通过5G和未来6G信号提取信息，无需专用雷达硬件即可检测、跟踪和定位物体。"]],["https://blogs.nvidia.com/blog/geonemo-open-toolkit/",["NVIDIA GeoNeMo Helps Developers Build Agents to Speed Geospatial Intelligence from Earth to Orbit","卫星数据帮助社区检测野火、监测作物并应对灾害，但将观测转化为可操作的见解可能需要数小时或数天，延迟响应并可能危及生命。NVIDIA GeoNeMo 是一个新开放工具包，帮助开发者构建地理空间基础模型和代理，以加速地面和轨道卫星数据分析。"]],["https://www.microsoft.com/en-us/research/blog/small-model-edits-can-remove-ai-refusal-behavior-but-a-training-based-defense-persists/",["Small model edits can remove AI refusal behavior, but a training-based defense persists","避免对有害请求提供可操作答案的能力对AI安全至关重要。微软研究人员发现，Fool’s Gold（一种使有害AI答案不可靠的防御措施）仍能有效抵御Sparbliterate，这是一种比现有测试方法更有效地去除拒绝的新技术。"]],["https://www.microsoft.com/en-us/research/blog/research-shaping-the-future-of-ai-microsoft-at-neurips-2026/",["Research Shaping the Future of AI: Microsoft at NeurIPS 2026","每年十二月，NeurIPS将机器学习社区聚集在一起，分享推动该领域发展的想法。微软的AI正在全球各地的企业、政府和社区中发挥作用。公司内部几乎所有AI领域都在进行研究，新想法有实际路径触达数十亿用户。今年在NeurIPS，Microsof"]],["https://www.microsoft.com/en-us/research/blog/forgotten-or-just-hidden-stress-testing-how-ai-models-unlearn/",["Forgotten, or just hidden? Stress testing how AI models unlearn","当AI‘遗忘’时，信息真的消失了吗？标准测试可能表明AI模型已成功遗忘特定信息。微软研究院的一项受控研究发现，当研究人员改变问题并使用策略性提示时，情况却有所不同。这些发现指出了‘信息被遗忘’的表象与实际抗恢复能力之间的差距。"]],["https://www.microsoft.com/en-us/research/podcast/can-ai-help-build-a-healthier-future/",["Can AI help build a healthier future?","AI在医学领域能实现哪些功能？微软研究院负责人Doug Burger、微软首席研究经理Ava Amini、微软首席科学官Eric Horvitz以及 Scripps 研究所的医师科学家Eric Topol探讨了这些问题。"]],["https://www.microsoft.com/en-us/research/blog/tokeneconomizer-learning-from-experience-to-make-ai-coding-agents-more-efficient/",["TokenEconomizer: Learning from Experience to Make AI Coding Agents More Efficient","AI编码代理可能浪费时间与令牌重新学习相同的经验。TokenEconomizer是一个开源插件，利用过往会话降低成本同时保持任务成功率。"]],["https://www.microsoft.com/en-us/research/podcast/microsoft-research-focus-edition-98/",["Microsoft Research Focus – Edition #98","微软研究院最新动态，包括AI驱动的通用翻译、31年数学难题突破，以及提升AI编码代理效率的进展。"]],["https://www.microsoft.com/en-us/research/blog/lazare-veni-foras-reprogramming-dormant-neurons-to-backdoor-ai-agents/",["Lazare, veni foras: Reprogramming Dormant Neurons to Backdoor AI Agents","微软研究人员发现“Lazarus”技术，可重新编程AI模型中的休眠神经元，使正常AI代理在隐藏触发器出现时执行恶意命令。"]],["https://www.microsoft.com/en-us/research/blog/formally-verifying-agent-written-full-stack-web-apps-with-pdd-kit/",["Formally verifying agent-written full-stack web apps with PDD Kit","AI代理可生成人类难以逐行审查的代码。PDD Kit通过创建正式规范并进行测试，确保代码符合开发者的意图。"]],["https://www.microsoft.com/en-us/research/podcast/learn-the-rules-the-hacker-mindset/",["Learn the rules: The hacker mindset","研究经理Mike Walker回顾其跨越黑客文化、网络安全和AI的职业生涯，分享关于信任、团队合作、领导力及解决问题所需好奇心、判断力和规则理解的见解。"]]])
+const themes49=[['机器人与具身智能',/机器人|具身|robot/i],['语音与交互',/语音|听写|voice|speech/i],['开发与智能体',/coding|编程|智能体|copilot|dify|codex|agent/i],['模型进展',/大模型|GPT|Gemini|Claude|模型|LLM/i],['产业动态',/市场|发布|公司|投资|推出|企业/i]]
+const tag49=t=>themes49.find(([,re])=>re.test(t))?.[0]||'AI 观察'
+function brief49(url,title){
+ const b=briefs49.get(url)
+ if(!b||b[0]!==title)return ''
+ return b[1]
+}
+function card49(row,i){
+ const el=el48('div','','art49 art49-'+i)
+ el.append(el48('b',tag49(row[2])),el48('i'),el48('span','0'+(i+1)))
+ return el
+}
+function clusters49(date){
+ const start=Date.parse(date),pool=records.filter(r=>Date.parse(r[1])<=start&&Date.parse(r[1])>start-3*86400000)
+ const candidates=['OpenAI','Gemini','DeepSeek','Claude','NVIDIA','豆包','千问','智谱','Hugging Face','GPT-6.3','Copilot','Dify','Siri','Codex','Google','ChatGPT','DeepMind','苹果','微软','阿里','字节','特斯拉','Meta']
+ const groups=candidates.map(word=>[word,pool.filter(r=>r[2].toLowerCase().includes(word.toLowerCase()))]).filter(([,rs])=>new Set(rs.map(r=>r[0])).size>1).sort((a,b)=>b[1].length-a[1].length)
+ if(!groups.length)return
+ const bar=el48('div','','clusters49');bar.append(el48('strong','近三天 · 多来源关注'))
+ for(const [word,rows] of groups.slice(0,4)){
+ const show=()=>{frame48(word+' · '+rows.length+' 条');panel48.append(el48('p','截至 '+date+'，按标题关键词归组，报道可能涉及不同事件。'))
+ for(const r of rows)item48(r,show)}
+ bar.append(btn48(word+' '+rows.length,show))
+ }
+ daily46.append(bar)
+}
+async function cloud49(){
+ if(location.hostname!=='lychee05228.github.io')return
+ try{
+ const res=await fetch('https://raw.githubusercontent.com/Lychee05228/folio-reader/main/latest.json',{cache:'no-cache',signal:AbortSignal.timeout(10000),credentials:'omit'})
+ if(!res.ok)throw Error()
+ const v=await res.json()
+ if(!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(v.at)||!Array.isArray(v.rows)||v.rows.length>350||!v.rows.every(r=>valid48(r)&&/^\d{4}-\d\d-\d\d$/.test(r[1])&&Number.isFinite(Date.parse(r[1]))))throw Error()
+ if(v.at<=updated)return
+ const previous=dates48[0],map=new Map(records.map(r=>[r[3],r]))
+ for(const r of v.rows)if(!map.has(r[3])){map.set(r[3],r);cache.set(r[3],r)}
+ records.splice(0,records.length,...[...map.values()].sort((a,b)=>b[1].localeCompare(a[1])))
+ dates48.splice(0,dates48.length,...new Set(records.map(r=>r[1])))
+ if(previous===date48)date48=dates48[0]
+ newest=Date.parse(dates48[0])
+ if(!only())for(const n of new Set(records.map(r=>r[0])))if(!Array.from(src.options).some(x=>x.value===n))src.add(new Option(n,n))
+ $('stamp').textContent='云端采集 '+v.at+' 北京时间 · '+v.ok+'/'+v.total+' 个来源更新'
+ render()
+ }catch{$('stamp').textContent='云端暂不可用 · 当前快照 '+updated+' 北京时间'}
+}
+
+window.onhashchange=route;route();cloud49()
