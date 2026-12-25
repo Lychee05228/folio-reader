@@ -158,6 +158,7 @@ for(const {href,title,button} of works44){
 }
 
 function render(){
+ kit47.hidden=!only()
  draw46()
 drawGroups44()
 readTools()
@@ -204,6 +205,96 @@ function route(){
  group44=old?.group44===-1&&!chosen45.length?0:old?.group44||0;q.value=old?.query||'';src.value=old?.source||'';if(src.selectedIndex<0)src.selectedIndex=0
  reading=old?.reading||'readAll';$('when').value=old?.when||'0';p=old?.p||0
  render();if(only())$('topics').scrollIntoView()
+}
+
+const search47=document.createElement('button'),modal47=document.createElement('dialog')
+search47.id='search47';search47.textContent='搜索';search47.setAttribute('aria-label','全站搜索')
+document.querySelector('header nav').prepend(search47)
+modal47.id='find47';modal47.setAttribute('aria-label','全站搜索')
+modal47.innerHTML='<form method="dialog"><input type="search" aria-label="搜索作品与选题" placeholder="搜索作品、选题、来源…" maxlength="80"><button>关闭</button></form><div id="scope47"></div><p id="total47" role="status"></p><div id="results47"></div><button id="more47">显示更多</button>'
+document.body.append(modal47)
+const input47=modal47.querySelector('input')
+let scope47=0,limit47=10
+const articles47=works44.map(({href,title},i)=>[1,'公众号文章',title,href,document.querySelectorAll('.folioCopy p')[i].textContent])
+const notes47=Array.from($('titles').children,(b,i)=>[2,'图文手记',b.textContent,i,''])
+const norm47=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'')
+function results47(){
+ const terms=input47.value.trim().split(/\s+/).map(norm47)
+ const current=new Set(records.map(r=>r[3]))
+ const rows=[...articles47,...notes47,...Array.from(cache.values()).filter(r=>current.has(r[3])||saved.has(r[3])).map(([n,d,t,u])=>[3,n+' · '+d,t,u,''])].filter(x=>terms.every(t=>norm47(x[1]+x[2]+x[4]).includes(t)))
+ const subset=rows.filter(x=>!scope47||x[0]===scope47)
+ $('scope47').replaceChildren()
+ ;['全部','文章','手记','选题'].forEach((name,i)=>{
+ const b=document.createElement('button')
+ b.textContent=name+' '+(i?rows.filter(x=>x[0]===i).length:rows.length)
+ b.setAttribute('aria-pressed',i===scope47)
+ b.onclick=()=>{scope47=i;limit47=10;results47()}
+ $('scope47').append(b)
+ })
+ $('total47').textContent=subset.length?'找到 '+subset.length+' 条 · 可用空格组合关键词':'没有匹配内容，试试更短的关键词或切换分类。'
+ $('results47').replaceChildren()
+ for(const [type,meta,title,url] of subset.slice(0,limit47)){
+ const row=document.createElement('div'),a=document.createElement(type===2?'button':'a'),label=document.createElement('small')
+ label.textContent=meta
+ a.textContent=title+' ↗'
+ if(type===2)a.onclick=()=>{modal47.close();$('titles').children[url].click();$('works').scrollIntoView()}
+ else a.href=url
+ if(type===3){a.target='_blank';a.rel='noopener noreferrer';a.onclick=()=>setTimeout(()=>visit(url),0)}
+ row.append(label,a)
+ if(type!==2){
+ const b=document.createElement('button')
+ const reflect=()=>{const on=(type===1?stars44:saved).has(url);b.textContent=on?'★':'☆';b.setAttribute('aria-label',(on?'取消收藏':'收藏')+title);b.setAttribute('aria-pressed',on)}
+ reflect();b.onclick=()=>{if(type===1)toggle44(url);else{if(saved.has(url))saved.delete(url);else saved.add(url);store43();render()}reflect()}
+ row.append(b)
+ }
+ $('results47').append(row)
+ }
+ $('more47').hidden=subset.length<=limit47
+}
+$('more47').onclick=()=>{limit47+=10;results47()}
+input47.oninput=()=>{limit47=10;results47()}
+input47.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
+search47.onclick=()=>{results47();modal47.showModal();input47.focus()}
+document.addEventListener('keydown',ev=>{if(ev.key==='/'&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!document.querySelector('dialog[open]')&&!ev.target.matches('input,textarea,select,[contenteditable]')){ev.preventDefault();search47.click()}})
+const kit47=document.createElement('details')
+kit47.id='kit47'
+kit47.innerHTML='<summary>阅读清单 · 换设备</summary><p>在这里导出收藏、关注专题和两篇文章的阅读位置。将文件传到新设备，在收藏页导入。仅合并新增内容，保留本机已有的阅读位置。请只导入自己的文件。</p><button id="export47">导出清单</button><button id="import47">导入清单</button><input hidden type="file" accept=".json" id="file47"><p role="status" id="status47"></p>'
+$('topics').querySelector('.line').after(kit47)
+const position47=u=>'folio.pos.'+new URL(u,location.href).pathname
+const urls47=works44.map(x=>x.href)
+$('export47').onclick=()=>{
+ try{
+ const pack={folio:47,items:shelf43(),works:urls47.filter(x=>stars44.has(x)),interests:chosen45,progress:urls47.map(u=>[u,Number(localStorage.getItem(position47(u)))||0])}
+ const a=document.createElement('a');a.download='Folio-阅读清单.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ $('status47').textContent='已生成清单，含 '+pack.items.length+' 条选题、'+pack.works.length+' 篇收藏文章。'
+ }catch{$('status47').textContent='读取浏览器存储失败，请检查存储权限。'}
+}
+$('import47').onclick=()=>$('file47').click()
+$('file47').onchange=async ev=>{
+ const file=ev.target.files[0];ev.target.value=''
+ if(!file)return
+ const msg=$('status47')
+ try{
+ if(file.size>4000000)throw Error()
+ const {folio,items,works,interests,progress}=JSON.parse(await file.text())
+ if(folio!==47||![items,works,interests,progress].every(Array.isArray)||!items.every(r=>Array.isArray(r)&&r.length===4&&r.every(s=>typeof s==='string'&&s.length<=8000)&&safeURL(r[3]))||!works.every(u=>urls47.includes(u))||!interests.every(i=>Number.isInteger(i)&&i>0&&i<groups44.length)||!progress.every(r=>Array.isArray(r)&&urls47.includes(r[0])&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<10000))throw Error()
+ const merged=new Map(shelf43().map(r=>[r[3],r]))
+ for(const row of items)if(!merged.has(row[3]))merged.set(row[3],cache.get(row[3])||row)
+ const stars=new Set([...stars44,...works]),prefs=[...new Set([...chosen45,...interests])]
+ const add=merged.size-saved.size,extra=stars.size-stars44.size
+ const pos=new Map(progress.filter(([u,i])=>i&&!Number(localStorage.getItem(position47(u)))))
+ if(!confirm('合并清单？新增 '+add+' 条选题、'+extra+' 篇文章、'+(prefs.length-chosen45.length)+' 个关注专题和 '+pos.size+' 个阅读位置。'))return
+ const updates=[[metaKey,JSON.stringify([...merged.values()])],[key,JSON.stringify([...merged.keys()])],[articleKey44,JSON.stringify([...stars])],[prefsKey45,JSON.stringify(prefs)],...Array.from(pos,([u,i])=>[position47(u),String(i)])]
+ const undo=[]
+ try{for(const [k,v] of updates){const prev=localStorage.getItem(k);localStorage.setItem(k,v);undo.push([k,prev])}}
+ catch{for(const [k,v] of undo.reverse())if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);msg.textContent='保存失败，请检查存储空间。';return}
+ saved=new Set(merged.keys());stars44=stars;chosen45=prefs
+ for(const [u,r] of merged)cache.set(u,r)
+ box45.querySelectorAll('input').forEach(el=>el.checked=prefs.includes(+el.value))
+ lastSection=null;delete filterState.saved;route();clearAll()
+ msg.textContent='合并完成。新增 '+add+' 条选题、'+extra+' 篇文章。'
+ }catch{msg.textContent='无法读取，请使用折页导出的清单文件（最大 4 MB）。'}
 }
 
 window.onhashchange=route;route()
