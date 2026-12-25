@@ -126,7 +126,7 @@ $('portfolio').before(daily46)
 function draw46(){
  daily46.hidden=only()
  if(only()||!records.length)return
- const date=records.reduce((d,x)=>x[1]>d?x[1]:d,'')
+ const date=date48
  const rows=records.filter(r=>r[1]===date)
  const weight=row=>Number(liked45(row[2]))*3+Number(row[2].length<=56)+Number(!/；.*；/.test(row[2]))
  const ordered=rows.slice().sort((a,b)=>weight(b)-weight(a))
@@ -134,7 +134,7 @@ function draw46(){
  for(const row of ordered)if(picks.length<3&&!picks.some(r=>r[0]===row[0]))picks.push(row)
  for(const row of ordered)if(picks.length<3&&!picks.includes(row))picks.push(row)
  daily46.innerHTML='<div class="top46"><div><small>FOLIO　/　AI 速览</small><h2>最新一期精选</h2></div><span></span></div><div class="stack46"></div>'
- daily46.querySelector('span').textContent=date+' · 按原文日期，优先关注专题并兼顾不同来源'
+ issue48(date,rows)
  picks.forEach(([name,d,title,url],i)=>{
  const card=document.createElement('div'),meta=document.createElement('small'),a=document.createElement('a'),b=document.createElement('button')
  meta.textContent='0'+(i+1)+'　'+name+(liked45(title)?' · 关注':'')+(seen.includes(url)?' · 已读':'')
@@ -142,7 +142,7 @@ function draw46(){
  a.onclick=()=>setTimeout(()=>visit(url),0)
  b.textContent=saved.has(url)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',saved.has(url))
  b.onclick=()=>{if(saved.has(url))saved.delete(url);else saved.add(url);store43();render()}
- card.append(meta,a,b);daily46.querySelector('.stack46').append(card)
+ card.append(meta,a,b);card.append(tools48([name,d,title,url],card));daily46.querySelector('.stack46').append(card)
  })
 }
 for(const {href,title,button} of works44){
@@ -174,7 +174,7 @@ let n=document.createElement('b');n.textContent=name
 let d=document.createElement('small');d.textContent=date
 let b=document.createElement('button');b.textContent=saved.has(url)?'★':'☆';b.title=saved.has(url)?'取消收藏':'收藏';b.setAttribute('aria-label',b.title+title)
 b.onclick=()=>{if(saved.has(url))saved.delete(url);else saved.add(url);store43();render()}
-if(seen.includes(url))a.classList.add('opened');a.addEventListener('click',()=>setTimeout(()=>visit(url),0));a.addEventListener('auxclick',ev=>{if(ev.button===1)setTimeout(()=>visit(url),0)});row.append(n,a,d,b);$('list').append(row)}
+if(seen.includes(url))a.classList.add('opened');a.addEventListener('click',()=>setTimeout(()=>visit(url),0));a.addEventListener('auxclick',ev=>{if(ev.button===1)setTimeout(()=>visit(url),0)});row.append(n,a,d,b,tools48([name,date,title,url]));$('list').append(row)}
 $('back').disabled=!p;$('forward').disabled=p+1>=pages;$('page').textContent=(p+1)+' / '+pages
 }
 function first(){p=0;render()}
@@ -258,13 +258,13 @@ search47.onclick=()=>{results47();modal47.showModal();input47.focus()}
 document.addEventListener('keydown',ev=>{if(ev.key==='/'&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!document.querySelector('dialog[open]')&&!ev.target.matches('input,textarea,select,[contenteditable]')){ev.preventDefault();search47.click()}})
 const kit47=document.createElement('details')
 kit47.id='kit47'
-kit47.innerHTML='<summary>阅读清单 · 换设备</summary><p>在这里导出收藏、关注专题和两篇文章的阅读位置。将文件传到新设备，在收藏页导入。仅合并新增内容，保留本机已有的阅读位置。请只导入自己的文件。</p><button id="export47">导出清单</button><button id="import47">导入清单</button><input hidden type="file" accept=".json" id="file47"><p role="status" id="status47"></p>'
+kit47.innerHTML='<summary>阅读清单 · 换设备</summary><p>在这里导出待读、收藏、关注专题和两篇文章的阅读位置。将文件传到新设备，在收藏页导入。仅合并新增内容，保留本机已有的阅读位置。请只导入自己的文件。</p><button id="export47">导出清单</button><button id="import47">导入清单</button><input hidden type="file" accept=".json" id="file47"><p role="status" id="status47"></p>'
 $('topics').querySelector('.line').after(kit47)
 const position47=u=>'folio.pos.'+new URL(u,location.href).pathname
 const urls47=works44.map(x=>x.href)
 $('export47').onclick=()=>{
  try{
- const pack={folio:47,items:shelf43(),works:urls47.filter(x=>stars44.has(x)),interests:chosen45,progress:urls47.map(u=>[u,Number(localStorage.getItem(position47(u)))||0])}
+ const pack={folio:47,items:shelf43(),queue:[...later48.values()],works:urls47.filter(x=>stars44.has(x)),interests:chosen45,progress:urls47.map(u=>[u,Number(localStorage.getItem(position47(u)))||0])}
  const a=document.createElement('a');a.download='Folio-阅读清单.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}))
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  $('status47').textContent='已生成清单，含 '+pack.items.length+' 条选题、'+pack.works.length+' 篇收藏文章。'
@@ -277,24 +277,128 @@ $('file47').onchange=async ev=>{
  const msg=$('status47')
  try{
  if(file.size>4000000)throw Error()
- const {folio,items,works,interests,progress}=JSON.parse(await file.text())
- if(folio!==47||![items,works,interests,progress].every(Array.isArray)||!items.every(r=>Array.isArray(r)&&r.length===4&&r.every(s=>typeof s==='string'&&s.length<=8000)&&safeURL(r[3]))||!works.every(u=>urls47.includes(u))||!interests.every(i=>Number.isInteger(i)&&i>0&&i<groups44.length)||!progress.every(r=>Array.isArray(r)&&urls47.includes(r[0])&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<10000))throw Error()
+ const {folio,items,works,interests,progress,queue=[]}=JSON.parse(await file.text())
+ if(!Array.isArray(queue)||!queue.every(valid48)||folio!==47||![items,works,interests,progress].every(Array.isArray)||!items.every(r=>Array.isArray(r)&&r.length===4&&r.every(s=>typeof s==='string'&&s.length<=8000)&&safeURL(r[3]))||!works.every(u=>urls47.includes(u))||!interests.every(i=>Number.isInteger(i)&&i>0&&i<groups44.length)||!progress.every(r=>Array.isArray(r)&&urls47.includes(r[0])&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<10000))throw Error()
  const merged=new Map(shelf43().map(r=>[r[3],r]))
  for(const row of items)if(!merged.has(row[3]))merged.set(row[3],cache.get(row[3])||row)
  const stars=new Set([...stars44,...works]),prefs=[...new Set([...chosen45,...interests])]
  const add=merged.size-saved.size,extra=stars.size-stars44.size
  const pos=new Map(progress.filter(([u,i])=>i&&!Number(localStorage.getItem(position47(u)))))
- if(!confirm('合并清单？新增 '+add+' 条选题、'+extra+' 篇文章、'+(prefs.length-chosen45.length)+' 个关注专题和 '+pos.size+' 个阅读位置。'))return
- const updates=[[metaKey,JSON.stringify([...merged.values()])],[key,JSON.stringify([...merged.keys()])],[articleKey44,JSON.stringify([...stars])],[prefsKey45,JSON.stringify(prefs)],...Array.from(pos,([u,i])=>[position47(u),String(i)])]
+ const combined48=new Map(later48);for(const row of queue)if(!combined48.has(row[3]))combined48.set(row[3],cache.get(row[3])||row)
+ if(!confirm('待读增加 '+(combined48.size-later48.size)+' 条。合并清单？新增 '+add+' 条选题、'+extra+' 篇文章、'+(prefs.length-chosen45.length)+' 个关注专题和 '+pos.size+' 个阅读位置。'))return
+ const updates=[[key48,JSON.stringify([...combined48.values()])],[metaKey,JSON.stringify([...merged.values()])],[key,JSON.stringify([...merged.keys()])],[articleKey44,JSON.stringify([...stars])],[prefsKey45,JSON.stringify(prefs)],...Array.from(pos,([u,i])=>[position47(u),String(i)])]
  const undo=[]
  try{for(const [k,v] of updates){const prev=localStorage.getItem(k);localStorage.setItem(k,v);undo.push([k,prev])}}
  catch{for(const [k,v] of undo.reverse())if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);msg.textContent='保存失败，请检查存储空间。';return}
- saved=new Set(merged.keys());stars44=stars;chosen45=prefs
+ later48=combined48;saved=new Set(merged.keys());stars44=stars;chosen45=prefs
  for(const [u,r] of merged)cache.set(u,r)
  box45.querySelectorAll('input').forEach(el=>el.checked=prefs.includes(+el.value))
  lastSection=null;delete filterState.saved;route();clearAll()
  msg.textContent='合并完成。新增 '+add+' 条选题、'+extra+' 篇文章。'
  }catch{msg.textContent='无法读取，请使用折页导出的清单文件（最大 4 MB）。'}
+}
+
+const key48='folio.queue.v1',dates48=[...new Set(records.map(r=>r[1]))].sort().reverse()
+let date48=dates48[0],later48=new Map(),notice48=''
+const valid48=r=>Array.isArray(r)&&r.length===4&&r.every(v=>typeof v==='string'&&v.length<=8000)&&safeURL(r[3])
+try{for(const r of JSON.parse(localStorage.getItem(key48)||'[]'))if(valid48(r))later48.set(r[3],r)}catch{}
+function el48(tag,txt,cls){
+ const node=document.createElement(tag);node.textContent=txt||'';if(cls)node.className=cls;return node
+}
+function btn48(label,fn,cls){const b=el48('button',label,cls);b.onclick=fn;return b}
+const panel48=el48('dialog'),entry48=btn48('阅读中心',()=>center48())
+panel48.id='panel48';panel48.setAttribute('aria-label','阅读中心与延伸阅读')
+document.body.append(panel48);entry48.id='entry48';document.querySelector('header .try').before(entry48)
+function frame48(title){
+ panel48.replaceChildren()
+ const bar=el48('div','','bar48')
+ bar.append(el48('h2',title),btn48('关闭',()=>panel48.close()))
+ panel48.append(bar)
+ if(!panel48.open)panel48.showModal()
+ panel48.scrollTop=0
+}
+function queue48(row,after){
+ const on=later48.has(row[3])
+ const b=btn48(on?'移出待读':'稍后阅读',()=>{
+ if(on)later48.delete(row[3]);else later48.set(row[3],row)
+ try{localStorage.setItem(key48,JSON.stringify([...later48.values()]));notice48=''}catch{notice48='存储不可用，待读更改仅在本页有效。'}
+ render();if(after)after()
+ if(notice48)alert(notice48)
+ },'queue48')
+ b.setAttribute('aria-pressed',on);return b
+}
+const groups48=t=>groups44.slice(1).filter(([,re])=>re.test(t)).map(([s])=>s)
+function item48(row,after,reason){
+ const [n,d,title,url]=row,box=el48('div','','item48'),a=el48('a',title+' ↗')
+ a.href=url;a.rel='noopener noreferrer';a.target='_blank';a.onclick=()=>setTimeout(()=>visit(url),0)
+ box.append(el48('small',n+' · '+d+(reason?' · '+reason:'')),a,queue48(row,after));panel48.append(box)
+}
+function related48(row){
+ const groups=groups48(row[2])
+ const words=t=>new Set([...t.normalize('NFKC').toLowerCase().matchAll(/[a-z]{3,}|[0-9]{3,}|(?=([\u3400-\u9fff]{3}))/g)].map(m=>m[1]||m[0]))
+ const terms=words(row[2])
+ const rows=records.filter(r=>r[3]!==row[3]).map(r=>{
+ const tag=groups48(r[2]).filter(x=>groups.includes(x)),shared=[...words(r[2])].filter(x=>terms.has(x))
+ return {r,weight:tag.length+shared.length*2,why:[...tag,...shared].join('、')}
+ }).filter(x=>x.weight).sort((a,b)=>b.weight-a.weight||b.r[1].localeCompare(a.r[1]))
+ frame48('延伸阅读')
+ panel48.append(el48('b',row[2]),el48('p',rows.length?'根据标题中的共同专题或关键词推荐。':'暂无匹配的资讯，可返回选题库换个关键词。'))
+ for(const {r,why} of rows.slice(0,5))item48(r,()=>related48(row),why)
+}
+function center48(tab=0){
+ frame48('我的阅读中心')
+ const list=seen.map(u=>cache.get(u)||later48.get(u)).filter(Boolean)
+ const nav=el48('div','','tabs48')
+ ;['待读 '+later48.size,'最近打开 '+list.length,'阅读偏好'].forEach((s,i)=>{
+ const b=btn48(s,()=>center48(i));b.setAttribute('aria-pressed',tab===i);nav.append(b)
+ })
+ panel48.append(nav)
+ if(tab===0){
+ for(const article of works44){
+ try{if(Number(localStorage.getItem(position47(article.href)))>0){
+ const a=el48('a','继续阅读 · '+article.title+' ↗','resume48');a.href=article.href;panel48.append(a)
+ }}catch{}
+ }
+ panel48.append(el48('p',later48.size?'打开后保留在待读中，读完可手动移出。':'在首页或选题库点「稍后阅读」，就能在这里找到资讯。'))
+ for(const r of [...later48.values()].reverse())item48(r,()=>center48(),seen.includes(r[3])?'已打开':'')
+ }else if(tab===1){
+ panel48.append(el48('p','仅展示此浏览器打开过、仍在库中的原文。清空足迹不会删除待读或收藏。'))
+ if(list.length)panel48.append(btn48('清空足迹',()=>{$('wipe').click();center48(1)}))
+ for(const r of list)item48(r,()=>center48(1))
+ }else{
+ panel48.append(el48('p','已关注 · '+(chosen45.map(i=>groups44[i][0]).join('、')||'暂无')),el48('h3','打开过的选题分布'),el48('p','按标题关键词统计，同一条可归入多个专题。'))
+ for(const [name,re] of groups44.slice(1)){
+ const n=list.filter(r=>re.test(r[2])).length,bar=el48('div','','meter48'),m=el48('progress')
+ m.max=list.length||1;m.value=n;bar.append(el48('span',name),m,el48('b',String(n)));panel48.append(bar)
+ }
+ panel48.append(btn48('调整关注专题',()=>{panel48.close();location.hash='topics';box45.open=true;setTimeout(()=>box45.scrollIntoView(),60)}))
+ }
+ panel48.append(btn48('导入或导出阅读清单',()=>{panel48.close();location.hash='saved';kit47.open=true;setTimeout(()=>kit47.scrollIntoView(),80)},'transfer48'))
+}
+function issue48(date,rows){
+ const top=daily46.querySelector('.top46')
+ top.innerHTML='<div><small>FOLIO　 /　 DAILY</small><h2>AI 每日速览</h2></div>'
+ const select=el48('select')
+ select.setAttribute('aria-label','选择速览日期')
+ dates48.forEach(d=>select.add(new Option(d,d)));select.value=date
+ select.onchange=()=>{date48=select.value;draw46()}
+ top.append(select)
+ const box=el48('div','','summary48')
+ box.append(el48('span',rows.length+' 条原文　'+new Set(rows.map(r=>r[0])).size+' 个来源'))
+ const tags=groups44.slice(1).map(([s,re])=>[s,rows.filter(r=>re.test(r[2])).length]).filter(t=>t[1]).sort((a,b)=>b[1]-a[1])
+ for(const [name,n] of tags.slice(0,3))box.append(btn48(name+' '+n,()=>{
+ const show=()=>{frame48(date+' · '+name);for(const r of rows.filter(x=>groups48(x[2]).includes(name)))item48(r,show)}
+ show()
+ }))
+ box.append(btn48('查看当日全部 ↗',function show(){frame48(date+' · 全部原文');for(const r of rows)item48(r,show)}))
+ top.after(box)
+ box.after(el48('small','按原文日期汇总 · 专题可重叠 · 优先关注内容并兼顾不同来源','hint48'))
+}
+function tools48(row,card){
+ const actions=el48('div','','actions48')
+ if(card)actions.append(card.lastElementChild)
+ actions.append(queue48(row),btn48('延伸阅读',()=>related48(row)))
+ return actions
 }
 
 window.onhashchange=route;route()
