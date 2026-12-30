@@ -6,7 +6,7 @@ $('stamp').textContent='最近采集 '+updated+' · 北京时间'
 const only=()=>location.hash==='#saved'
 const readKey='folio.read.v1'
 let seen=[],volatile=false
-try{const list=JSON.parse(localStorage.getItem(readKey)||'[]');if(Array.isArray(list))seen=list.filter(url=>records.some(r=>r[3]===url))}catch{volatile=true}
+try{const list=JSON.parse(localStorage.getItem(readKey)||'[]');if(Array.isArray(list))seen=list.filter(url=>typeof url==="string"&&url.length<=4096&&/^https?:\/\//i.test(url)).slice(0,500)}catch{volatile=true}
 const toolbar=document.createElement('div')
 toolbar.id='readTools'
 toolbar.innerHTML='<div class="pick"><button id="readAll">全部</button><button id="unread">只看未读</button><button id="seen">最近浏览</button><select aria-label="原文时间" id="when"><option value="0">不限日期</option><option value="1">最新一期</option><option value="7">近 7 天</option><option value="30">近 30 天</option></select><button id="wipe">清空足迹</button></div><div id="resume"></div>'
