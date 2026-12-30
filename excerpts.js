@@ -66,14 +66,14 @@ if(bar){
 }
 const modal=el('dialog',null,'fclip'),head=el('div',null,'fcHead'),tools=el('div',null,'fcTools'),input=el('input'),list=el('div',null,'fcList'),foot=el('div',null,'fcFoot'),line=el('div',null,'fcRow'),count=el('span',null,'fcMeta')
 modal.setAttribute('aria-label','段落查找与摘录')
-input.type='search';input.placeholder=home?'搜索已摘录的文字或篇名':'输入关键词，查找正文段落';input.setAttribute('aria-label',input.placeholder)
+input.type='search';input.placeholder=home?'搜索摘录、笔记、标签或篇名':'搜索正文、笔记或标签';input.setAttribute('aria-label',input.placeholder)
 foot.setAttribute('role','status')
 head.append(el('strong',home?'我的摘录':'查找与摘录'),button('关闭',()=>modal.close()))
 const toggle=button('只看本篇摘录',()=>{only=!only;draw()})
 if(bar)line.append(toggle)
 line.append(count);tools.append(input,line);modal.append(head,tools,list,foot);document.body.append(modal)
 const open=button('',()=>{
- read();input.value='';only=!!home;draw();modal.showModal()
+ read();filter='';input.value='';only=!!home;draw();modal.showModal()
  if(innerWidth<600)head.querySelector('button').focus()
  else input.focus()
 })
@@ -91,39 +91,139 @@ if(home&&document.getElementById('panel48')){
 }
 if(home){open.className='fcOpen';home.parentNode.querySelector('span')?.before(open)}
 else bar.querySelector('span').before(open)
+let removed=null,filter='',exportRows=[]
+const same=(a,b)=>a.path===b.path&&a.id===b.id
+const tagsOf=x=>Array.isArray(x?.tags)?x.tags.filter(t=>typeof t==='string'):[]
+const noteOf=x=>typeof x?.note==='string'?x.note:''
+const editor=el('dialog',null,'fclip fcEditor')
+editor.setAttribute('aria-label','编辑阅读笔记')
+document.body.append(editor)
+style.textContent+=`
+.fclip .fcActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.fclip .fcActions a{margin-right:auto;font-size:14px}
+.fclip .fcActions .fcRemove{background:transparent;color:inherit;font-weight:400}
+.fclip .fcNote{padding:10px 14px;margin:10px 0;background:#edf3ff;color:#1c3669;border-left:3px solid #3357cc;white-space:pre-wrap;border-radius:4px 10px 10px 4px}
+.fclip .fcNote small{display:block;color:#2549c9}
+.fclip .fcRow{flex-wrap:wrap}
+.fclip select{background:#edf2ff;color:#2448cf;border:0;border-radius:9px;padding:10px;font-size:14px;max-width:40%}
+.fcEditor[open]{height:auto;max-height:88dvh;width:min(540px,94vw)}
+.fcEditor .fcExcerpt{max-height:105px;overflow:auto;margin-bottom:10px;border-left:3px solid #ff7946;padding-left:12px;font-size:14px;opacity:.86}
+.fcEditor textarea{box-sizing:border-box;display:block;width:100%;font:inherit;font-size:16px;color:inherit;background:transparent;min-height:120px;resize:vertical;border:1px solid #acbcdf;border-radius:10px;padding:10px;margin:5px 0 12px}
+.fcEditor label{display:block;font-weight:600}
+.fclip .fcPrimary{background:#2448cf;color:white}
+.fclip .fcFoot button{padding:5px 9px}
+.fclip .fcRow button:disabled{opacity:.55;cursor:default}
+@media(max-width:480px){.fclip .fcActions button{padding:10px 8px}.fclip .fcRow button{padding:9px}.fclip .fcRow{gap:4px}.fclip .fcTools{padding:0 12px 10px}.fclip .fcList{padding:0 12px 12px}}
+`
+const select=el('select')
+select.setAttribute('aria-label','按标签筛选')
+select.onchange=()=>{filter=select.value;draw()}
+function write(){
+ try{localStorage.setItem(key,JSON.stringify(saved));blocked=false}catch{blocked=true}
+ draw(true)
+}
+function edit(x){
+ const before=saved.find(s=>same(s,x))
+ const title=el('div',null,'fcHead'),body=el('div',null,'fcList'),buttons=el('div',null,'fcFoot fcRow')
+ const n=el('textarea'),t=el('input'),error=el('small')
+ n.value=noteOf(before);n.maxLength=3000;n.placeholder='这段话让你想到了什么？'
+ t.value=tagsOf(before).join('，');t.maxLength=150;t.placeholder='例如：工作方法，写作灵感'
+ const initial=[n.value,t.value]
+ const cancel=()=>{if((initial[0]===n.value&&initial[1]===t.value)||confirm('放弃尚未保存的修改？'))editor.close()}
+ editor.oncancel=ev=>{ev.preventDefault();cancel()}
+ title.append(el('strong','阅读笔记'),button('取消',cancel))
+ const nl=el('label','我的想法'),tl=el('label','标签 · 用逗号分隔')
+ nl.append(n);tl.append(t);body.append(el('div',x.text,'fcExcerpt'),nl,tl)
+ error.setAttribute('role','status')
+ const save=button('保存笔记',()=>{
+  const tags=[...new Set(t.value.split(/[，,、]/).map(v=>v.trim()).filter(Boolean))]
+  if(tags.length>6||tags.some(v=>v.length>20)){error.textContent='最多 6 个标签，每个不超过 20 字';return}
+  read()
+  const i=saved.findIndex(s=>same(s,x))
+  if(JSON.stringify(saved[i])!==JSON.stringify(before)&&!confirm('这条摘录已在其他页面修改，仍要覆盖吗？'))return
+  const v={path:x.path,id:x.id,text:x.text,note:n.value.trim(),tags}
+  if(i<0)saved.unshift(v);else saved[i]=v
+  if(removed&&same(v,removed))removed=null
+  editor.close();write()
+  if(!blocked)foot.prepend('笔记已保存。')
+ })
+ save.className='fcPrimary'
+ buttons.append(error,save);editor.replaceChildren(title,body,buttons);editor.showModal();n.focus()
+}
+function download(){
+ const escapeMD=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/([\\`*_[\]#!~|])/g,'\\$1')
+ const md=exportRows.map(s=>{
+ const url='https://lychee05228.github.io/folio-reader/'+s.path+'#'+s.id
+ return ['## ['+titles[s.path]+']('+url+')','> '+escapeMD(s.text).replaceAll('\n','\n> '),noteOf(s)&&'我的想法\n\n'+escapeMD(noteOf(s)),tagsOf(s).map(t=>'#'+escapeMD(t)).join(' ')].filter(Boolean).join('\n\n')
+ }).join('\n\n---\n\n')
+ const a=el('a');a.href=URL.createObjectURL(new Blob(['# 折页 · 我的摘录\n\n'+md],{type:'text/markdown;charset=utf-8'}))
+ a.download='折页-阅读笔记.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+const dump=button('导出笔记',download)
+dump.title='将当前筛选结果和个人笔记下载为 Markdown 文件'
+if(home)line.prepend(select,dump)
 function draw(keep=false){
  const y=keep?list.scrollTop:0,q=input.value.trim().toLowerCase()
- const items=(home?saved:[...records.values()]).filter(x=>(home||!only||saved.some(s=>s.id===x.id&&s.path===path))&&(x.text+(home?titles[x.path]:'')).toLowerCase().includes(q))
+ const tags=[...new Set(saved.flatMap(tagsOf))]
+ if(!tags.includes(filter))filter=''
+ select.replaceChildren(new Option('全部标签',''),...tags.map(t=>new Option(t,t)));select.value=filter
+ const items=(home?saved:[...records.values()]).filter(x=>{
+ const s=saved.find(a=>same(a,x))
+ return (home||!only||s)&&(!filter||tagsOf(s).includes(filter))&&[x.text,noteOf(s),...tagsOf(s),home?titles[x.path]:''].some(t=>t.toLowerCase().includes(q))
+ })
+ exportRows=items;dump.disabled=!items.length
  label();toggle.setAttribute('aria-pressed',String(only))
  count.textContent=items.length+' 段';list.replaceChildren()
- foot.textContent=blocked?'存储不可用，摘录仅在本页暂存。':'摘录仅保存在当前浏览器。移除后可在原文重新摘录。'
+ foot.textContent=blocked?'存储不可用，笔记仅在本页暂存。':home?'仅存本浏览器 · 当前结果可导出为 Markdown 文档。':'笔记仅存本浏览器，可在「我的摘录」中导出。'
+ if(removed){
+  const undo=button('撤销移除',()=>{
+   read();if(!saved.some(s=>same(s,removed)))saved.unshift(removed)
+   removed=null;write()
+  })
+  foot.replaceChildren(blocked?'仅临时移除。':'已移除一条摘录。',undo)
+ }
  if(!items.length){
- list.append(el('div',q?'没有找到匹配的段落，试试更短的关键词。':home?'打开一篇公众号作品，点击顶部「查找摘录」，即可保存喜欢的段落。':'还没有摘录，切换到全部段落后点「摘录」。','fcItem'))
+ list.append(el('div',q?'没有匹配结果，试试更短的关键词。':home?'打开公众号作品，点击「查找摘录」保存段落或写笔记。':'还没有摘录，请切换到全部段落。','fcItem'))
  if(q)list.append(button('清空搜索',()=>{input.value='';draw();input.focus()}))
  if(home&&!q)for(const [url,t] of Object.entries(titles)){const a=el('a',t);a.href=url;list.append(el('br'),a)}
  }
  for(const x of items){
- const box=el('div',null,'fcItem'),txt=el('div',null,'fcText'),actions=el('div',null,'fcRow')
+ const box=el('div',null,'fcItem'),txt=el('div',null,'fcText'),actions=el('div',null,'fcActions')
  const idx=q?x.text.toLowerCase().indexOf(q):-1
  if(idx<0)txt.textContent=x.text
  else txt.append(x.text.slice(0,idx),el('mark',x.text.slice(idx,idx+q.length)),x.text.slice(idx+q.length))
  const a=el('a',home?'回到原文 ↗':'定位原文')
  a.href=x.path+'#'+x.id
  if(bar)a.onclick=ev=>{ev.preventDefault();modal.close();jump(x.id)}
- const match=s=>s.id===x.id&&s.path===x.path
- const has=saved.some(match)
- const b=button(has?'移除摘录':'摘录',()=>{
+ const match=s=>same(s,x),s=saved.find(match)
+ const annotated=noteOf(s)||tagsOf(s).length
+ const b=button(s?'移除':'摘录',()=>{
  read()
- saved=saved.filter(s=>!match(s))
- if(!has)saved.unshift({id:x.id,path:x.path,text:x.text})
- try{localStorage.setItem(key,JSON.stringify(saved));blocked=false}catch{blocked=true}
- draw(true)
+ const i=saved.findIndex(match)
+ if(s){
+ if(i<0){draw(true);return}
+ if((noteOf(saved[i])||tagsOf(saved[i]).length)&&!confirm('同时移除摘录和个人笔记？可立即撤销。'))return
+ removed=saved.splice(i,1)[0]
+ }else if(i<0){
+ if(removed&&match(removed)){saved.unshift(removed);removed=null}
+ else saved.unshift({id:x.id,path:x.path,text:x.text})
+ }
+ write()
  })
- actions.append(a,b)
- box.append(el('div',home?titles[x.path]:x.heading,'fcMeta'),txt,actions);list.append(box)
+ if(s)b.className='fcRemove'
+ actions.append(a,button(annotated?'编辑笔记':'写笔记',()=>edit(x)),b)
+ box.append(el('div',home?titles[x.path]:x.heading,'fcMeta'),txt)
+ if(annotated){
+ const note=el('div',noteOf(s),'fcNote')
+ if(tagsOf(s).length)note.append(el('small',tagsOf(s).map(t=>'#'+t).join(' ')))
+ box.append(note)
+ }
+ box.append(actions);list.append(box)
  }
  list.scrollTop=y
 }
+
+
 input.oninput=()=>draw()
 function refresh(){read();label();if(modal.open)draw(true)}
 window.addEventListener('pageshow',refresh);window.addEventListener('storage',ev=>{if(ev.key===key||!ev.key)refresh()});refresh()
