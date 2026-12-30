@@ -15,8 +15,9 @@ let reading='readAll'
 for(const k of ['readAll','unread','seen'])$(k).onclick=()=>{reading=k;first()}
 $('when').onchange=first
 function persist(){try{localStorage.setItem(readKey,JSON.stringify(seen))}catch{volatile=true}}
-$('wipe').onclick=()=>{if(confirm('清空此浏览器的阅读记录？收藏会保留。')){seen=[];persist();reading='readAll';first()}}
+$('wipe').onclick=()=>{if(confirm('清空最近打开和两周统计？收藏会保留。')){seen=[];window.folioWeek?.clear();persist();reading='readAll';first()}}
 function visit(url){
+ window.folioWeek?.record(url)
  seen=[url,...seen.filter(x=>x!==url)].slice(0,500);persist();render()
 }
 let newest=Math.max(...records.map(r=>Date.parse(r[1])||0))
@@ -430,10 +431,11 @@ function center48(tab=0){
  frame48('我的阅读中心')
  const list=seen.map(u=>cache.get(u)||later48.get(u)).filter(Boolean)
  const nav=el48('div','','tabs48')
- ;['待读 '+later48.size,'最近打开 '+list.length,'阅读偏好'].forEach((s,i)=>{
+ ;['待读 '+later48.size,'最近打开 '+list.length,'阅读偏好',...(window.folioWeek?['周报']:[])].forEach((s,i)=>{
  const b=btn48(s,()=>center48(i));b.setAttribute('aria-pressed',tab===i);nav.append(b)
  })
  panel48.append(nav)
+ if(tab===3)return window.folioWeek.show()
  if(tab===0){
  for(const article of works44){
  try{if(Number(localStorage.getItem(position47(article.href)))>0){
