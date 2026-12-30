@@ -38,7 +38,7 @@ function readTools(){
 
 const groups44=[
  ['全部专题',null],
- ['办公与创作',/办公|写作|翻译|文档|表格|助手|创作|office|copilot|writing|creative/i],
+ ['办公与创作',/办公(?!室|楼|地点)|写作|翻译|文档|表格|助手|创作|microsoft office|office 365|office apps|copilot|writing|creative/i],
  ['图像与音视频',/图片|图像|视频|音频|语音|视觉|音乐|多模态|听写|image|video|audio|voice|speech/i],
  ['编程与智能体',/代码|编程|开发者|智能体|工作流|agent|cod(e|ing)|github|dify/i],
  ['模型与研究',/模型|训练|推理|评测|论文|研究|实验|research|model|training|benchmark/i],
@@ -123,6 +123,84 @@ function drawGroups44(){
 const daily46=document.createElement('section')
 daily46.id='daily46'
 $('portfolio').before(daily46)
+const pref412='folio.pick.v1'
+let personal412=false,hidden412=new Set(),round412=new Set(),last412='',temporary412=false
+try{
+ const x=JSON.parse(localStorage.getItem(pref412)||'{}')
+ personal412=x.on===true
+ if(Array.isArray(x.skip))hidden412=new Set(x.skip.filter(u=>typeof u==='string').slice(-400))
+}catch{temporary412=true}
+function save412(){
+ try{localStorage.setItem(pref412,JSON.stringify({on:personal412,skip:[...hidden412].slice(-400)}));temporary412=false}catch{temporary412=true}
+}
+function switch412(on){
+ personal412=on;round412.clear();save412();draw46()
+}
+function menu412(){
+ const nav=el48('div','','switch412')
+ for(const [name,on] of [['每日速览',false],['为你推荐',true]]){
+ const b=btn48(name,()=>switch412(on));b.setAttribute('aria-pressed',String(on===personal412));nav.append(b)
+ }
+ return nav
+}
+function interests412(){
+ frame48('调整兴趣')
+ const form=el48('div','','choose412')
+ panel48.append(el48('p','优先展示标题匹配的未读内容，其他专题也会保留。取消全部勾选后，按日期和来源推荐。'),form)
+ for(let i=1;i<groups44.length;i++){
+ const l=el48('label'),c=el48('input');c.type='checkbox';c.checked=chosen45.includes(i);c.value=i;l.append(c,groups44[i][0]);form.append(l)
+ }
+ panel48.append(btn48('应用兴趣',()=>{
+ const values=[...form.querySelectorAll(':checked')].map(c=>c.value)
+ for(const x of box45.querySelectorAll('input'))x.checked=values.includes(x.value)
+ round412.clear();panel48.close();box45.onchange()
+ }))
+}
+function picks412(){
+ const since=Date.parse(dates48[0])-6*86400000
+ const used=new Set([...seen,...hidden412,...later48.keys(),...saved])
+ const titles=new Set(records.filter(r=>used.has(r[3])).map(r=>norm(r[2])))
+ function norm(t){return t.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu,'')}
+ const rows=records.filter(([n,d,t,u])=>{
+ const key=norm(t)
+ if(Date.parse(d)<since||used.has(u)||titles.has(key))return false
+ used.add(u);titles.add(key);return true
+ })
+ const available=rows.filter(r=>!round412.has(r[3]))
+ const picks=[]
+ while(picks.length<3&&available.length){
+ const score=r=>(liked45(r[2])?12:0)+(Date.parse(r[1])-since)/86400000-(picks.some(x=>x[0]===r[0])?4:0)
+ available.sort((a,b)=>score(b)-score(a))
+ picks.push(available.shift())
+ }
+ const top=daily46.querySelector('.top46')
+ top.innerHTML='<div><small>FOLIO　/　FOR YOU</small><h2>为你推荐</h2></div>'
+ top.append(btn48('调整兴趣',interests412,'edit412'))
+ const summary=el48('div','','summary48')
+ const count=el48('span',available.length+picks.length+' 条可选')
+ count.setAttribute('role','status');summary.append(count)
+ const interest=chosen45.map(i=>groups44[i][0]).join('、')
+ if(rows.length>picks.length||round412.size){
+ const next=btn48(available.length?'换一批 ↻':'重新浏览',()=>{
+ if(available.length)picks.forEach(x=>round412.add(x[3]))
+ else round412.clear()
+ draw46();daily46.querySelector('.next412')?.focus({preventScroll:true})
+ },'next412')
+ summary.append(next)
+ }
+ if(last412)summary.append(btn48('撤销隐藏',()=>{hidden412.delete(last412);last412='';save412();draw46()}))
+ if(hidden412.size)summary.append(btn48('恢复隐藏（'+hidden412.size+'）',()=>{hidden412.clear();last412='';save412();draw46()}))
+ const hint=el48('small','截至 '+dates48[0]+' 的近 7 天 · '+(interest?'优先 '+interest:'按日期和来源推荐')+' · 跳过已打开、收藏及待读'+(temporary412||volatile||box45.querySelector('small').textContent.includes('临时')?' · 设置仅本页有效':''),'hint48')
+ top.after(summary,hint)
+ if(!picks.length){
+ const empty=el48('div','','empty412')
+ empty.append(el48('strong',rows.length?'这一轮已经看完':'近七天没有更多未读内容'),btn48('返回每日速览',()=>switch412(false)))
+ hint.after(empty)
+ }
+ return picks
+}
+
+
 function draw46(){
  daily46.hidden=only()
  if(only()||!records.length)return
@@ -134,16 +212,19 @@ function draw46(){
  for(const row of ordered)if(picks.length<3&&!picks.some(r=>r[0]===row[0]))picks.push(row)
  for(const row of ordered)if(picks.length<3&&!picks.includes(row))picks.push(row)
  daily46.innerHTML='<div class="top46"><div><small>FOLIO　/　AI 速览</small><h2>最新一期精选</h2></div><span></span></div><div class="stack46"></div>'
- issue48(date,rows)
- picks.forEach(([name,d,title,url],i)=>{
+ daily46.prepend(menu412())
+ if(!personal412)issue48(date,rows)
+ const cards=personal412?picks412():picks
+ cards.forEach(([name,d,title,url],i)=>{
  const card=document.createElement('div'),meta=document.createElement('small'),a=document.createElement('a'),b=document.createElement('button')
  meta.textContent='0'+(i+1)+'　'+name+(liked45(title)?' · 关注':'')+(seen.includes(url)?' · 已读':'')
+ if(personal412){const group=chosen45.find(i=>groups44[i][1].test(title));meta.textContent=name+' · '+d+' · '+(group?'关注 '+groups44[group][0]:'近期更新')}
  a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=title+' ↗'
  a.onclick=()=>setTimeout(()=>visit(url),0)
  b.textContent=saved.has(url)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',saved.has(url))
  b.onclick=()=>{if(saved.has(url))saved.delete(url);else saved.add(url);store43();render()}
- card.append(card49([name,d,title,url],i),meta,a);const desc=brief49(url,title);if(desc)card.append(el48('p','AI 译摘 · '+desc,'brief49'));card.append(b);card.append(tools48([name,d,title,url],card));daily46.querySelector('.stack46').append(card)
- });clusters49(date)
+ card.append(card49([name,d,title,url],i),meta,a);const desc=brief49(url,title);if(desc)card.append(el48('p','AI 译摘 · '+desc,'brief49'));card.append(b);card.append(tools48([name,d,title,url],card));if(personal412){const skip=btn48('不再推荐',()=>{hidden412.add(url);last412=url;save412();draw46()},'skip412');skip.setAttribute('aria-label','不再推荐这篇 · '+title);card.querySelector('.actions48').append(skip)}daily46.querySelector('.stack46').append(card)
+ });if(!personal412)clusters49(date)
 }
 for(const {href,title,button} of works44){
  const b=document.createElement('button')
